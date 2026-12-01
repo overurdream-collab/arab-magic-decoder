@@ -63,3 +63,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/purchase_request_audit.sql
       - name: Assert delivery handoff persistence and participant isolation
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/delivery_handoff.sql
+      - name: Assert delivery assignment and courier isolation
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/delivery_assignment.sql
