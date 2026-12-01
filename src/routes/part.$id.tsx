@@ -67,7 +67,11 @@ function PartPage() {
     );
   const offers = [...p.seller_offers]
     .filter((o) => o.is_active)
-    .sort((a, b) => Number(a.price_yer) - Number(b.price_yer));
+    .sort((a, b) => {
+      const availability = Number(b.stock_qty > 0) - Number(a.stock_qty > 0);
+      return availability || Number(a.price_yer) - Number(b.price_yer);
+    });
+  const cheapestAvailable = offers.find((o) => o.stock_qty > 0)?.id;
   const specs = Object.entries((p.specs ?? {}) as Record<string, unknown>);
 
   return (
@@ -144,11 +148,14 @@ function PartPage() {
       <p className="mb-4 text-sm text-muted-foreground">
         الطلب طلب توفر من التاجر، وليس عملية دفع أو شراء إلكتروني مؤكدة.
       </p>
+      {offers.length === 0 && (
+        <p className="text-muted-foreground">لا توجد عروض من تجار معتمدين لهذه القطعة حالياً.</p>
+      )}
       <div className="space-y-3">
-        {offers.map((o, i) => (
+        {offers.map((o) => (
           <div
             key={o.id}
-            className={`flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 ${i === 0 ? "border-primary" : ""}`}
+            className={`flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 ${o.id === cheapestAvailable ? "border-primary" : ""}`}
           >
             <div className="min-w-48 flex-1">
               <div className="flex items-center gap-1 font-bold">
@@ -180,7 +187,9 @@ function PartPage() {
               {o.delivery_days} يوم
             </span>
             <b className="text-lg text-primary">{fmtYER(Number(o.price_yer))}</b>
-            {i === 0 && <span className="text-xs font-bold text-primary">الأرخص</span>}
+            {o.id === cheapestAvailable && (
+              <span className="text-xs font-bold text-primary">الأرخص من المتوفر</span>
+            )}
             <label className="flex items-center gap-2 text-sm">
               الكمية
               <input
