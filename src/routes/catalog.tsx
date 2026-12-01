@@ -133,6 +133,7 @@ function Catalog() {
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[240px_1fr]">
       <aside className="space-y-5">
         <input
+          key={s.q ?? ""}
           defaultValue={s.q}
           onKeyDown={(e) => e.key === "Enter" && set("q", e.currentTarget.value)}
           placeholder="ابحث بالاسم أو OEM"
@@ -194,6 +195,21 @@ function Catalog() {
         <p className="text-xs text-muted-foreground">
           الفلاتر والترتيب ضمن نتائج البحث المحملة (حتى 60 قطعة).
         </p>
+        <button
+          type="button"
+          className="w-full rounded-lg border px-3 py-2"
+          onClick={() =>
+            void nav({
+              search: (p) => ({
+                q: p.q,
+                model: p.model,
+                year: p.year,
+              }),
+            })
+          }
+        >
+          إعادة ضبط الفلاتر
+        </button>
         <F t="النوع">
           {[["", "الكل"], ...Object.entries(CONDITION)].map(([v, l]) => (
             <button
@@ -253,7 +269,12 @@ function Catalog() {
             </button>
           </div>
         ) : rows.length === 0 ? (
-          <p className="text-muted-foreground">لا توجد قطع مطابقة.</p>
+          <div className="space-y-2">
+            <p className="text-muted-foreground">لا توجد قطع مطابقة ضمن النتائج المحملة.</p>
+            <p className="text-sm text-muted-foreground">
+              جرّب تعديل عبارة البحث أو إعادة ضبط الفلاتر.
+            </p>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             {rows.map((p) => (
