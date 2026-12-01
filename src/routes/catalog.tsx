@@ -48,6 +48,7 @@ function Catalog() {
     data = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["search", s.q, s.category, s.model, s.year],
     queryFn: () => searchParts(s),
@@ -152,6 +153,13 @@ function Catalog() {
         )}
         {isLoading ? (
           <p className="text-muted-foreground">جارٍ التحميل…</p>
+        ) : isError ? (
+          <div role="alert" className="space-y-3 rounded-lg border bg-card p-4">
+            <p>تعذر تحميل نتائج البحث. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</p>
+            <button className="rounded-lg border px-4 py-2" onClick={() => void refetch()}>
+              إعادة المحاولة
+            </button>
+          </div>
         ) : rows.length === 0 ? (
           <p className="text-muted-foreground">لا توجد قطع مطابقة.</p>
         ) : (
