@@ -48,13 +48,17 @@ function PartPage() {
     data: p,
     isLoading,
     isError,
+    refetch,
   } = useQuery({ queryKey: ["part", id], queryFn: () => fetchPart(id) });
   if (isLoading) return <p className="p-10 text-center text-muted-foreground">جارٍ التحميل…</p>;
   if (isError)
     return (
-      <p role="alert" className="p-10 text-destructive">
-        تعذر تحميل تفاصيل القطعة.
-      </p>
+      <div role="alert" className="space-y-3 p-10">
+        <p className="text-destructive">تعذر تحميل تفاصيل القطعة.</p>
+        <button className="rounded-lg border px-4 py-2" onClick={() => void refetch()}>
+          إعادة المحاولة
+        </button>
+      </div>
     );
   if (!p)
     return (
@@ -68,6 +72,7 @@ function PartPage() {
   const offers = [...p.seller_offers]
     .filter((o) => o.is_active)
     .sort((a, b) => Number(a.price_yer) - Number(b.price_yer));
+  const cheapestAvailable = offers.find((o) => o.stock_qty > 0)?.id;
   const specs = Object.entries((p.specs ?? {}) as Record<string, unknown>);
 
   return (
@@ -145,10 +150,13 @@ function PartPage() {
         الطلب طلب توفر من التاجر، وليس عملية دفع أو شراء إلكتروني مؤكدة.
       </p>
       <div className="space-y-3">
-        {offers.map((o, i) => (
+        {offers.length === 0 && (
+          <p className="text-muted-foreground">لا توجد عروض نشطة لهذه القطعة حالياً.</p>
+        )}
+        {offers.map((o) => (
           <div
             key={o.id}
-            className={`flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 ${i === 0 ? "border-primary" : ""}`}
+            className={`flex flex-wrap items-center gap-4 rounded-xl border bg-card p-4 ${o.id === cheapestAvailable ? "border-primary" : ""}`}
           >
             <div className="min-w-48 flex-1">
               <div className="flex items-center gap-1 font-bold">
@@ -180,7 +188,12 @@ function PartPage() {
               {o.delivery_days} يوم
             </span>
             <b className="text-lg text-primary">{fmtYER(Number(o.price_yer))}</b>
-            {i === 0 && <span className="text-xs font-bold text-primary">الأرخص</span>}
+            {o.id === cheapestAvailable && (
+              <span className="text-xs font-bold text-primary">الأرخص بين المتوفر</span>
+            )}
+            <span className="text-xs text-muted-foreground">
+              {o.stock_qty > 0 ? "متوفر حسب المخزون المسجل" : "نفد المخزون"}
+            </span>
             <label className="flex items-center gap-2 text-sm">
               الكمية
               <input
@@ -198,6 +211,9 @@ function PartPage() {
                 className="w-20 rounded-lg border bg-background px-2 py-2"
               />
             </label>
+            <span className="text-sm font-semibold">
+              الإجمالي التقديري: {fmtYER(Number(o.price_yer) * (requestQuantities[o.id] ?? 1))}
+            </span>
             <button
               className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               disabled={
