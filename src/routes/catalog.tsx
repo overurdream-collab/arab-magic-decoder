@@ -14,6 +14,9 @@ const schema = z.object({
   condition: z.enum(["new", "used"]).optional(),
   quality: z.string().optional(),
   city: z.string().optional(),
+  minPrice: z.coerce.number().finite().nonnegative().optional(),
+  maxPrice: z.coerce.number().finite().nonnegative().optional(),
+  sort: z.enum(["price_asc", "price_desc"]).optional(),
 });
 
 export const Route = createFileRoute("/catalog")({
@@ -60,10 +63,31 @@ function Catalog() {
         (o) =>
           (!s.condition || o.condition === s.condition) &&
           (!s.quality || o.quality_grade === s.quality) &&
-          (!s.city || o.sellers?.city === s.city),
+          (!s.city || o.sellers?.city === s.city) &&
+          (s.minPrice === undefined || Number(o.price_yer) >= s.minPrice) &&
+          (s.maxPrice === undefined || Number(o.price_yer) <= s.maxPrice),
       ),
     }))
-    .filter((p) => (!s.condition && !s.quality && !s.city) || p.seller_offers.length);
+    .filter(
+      (p) =>
+        (!s.condition &&
+          !s.quality &&
+          !s.city &&
+          s.minPrice === undefined &&
+          s.maxPrice === undefined) ||
+        p.seller_offers.length,
+    );
+  if (s.sort) {
+    const price = (p: Row) =>
+      p.seller_offers.length ? Math.min(...p.seller_offers.map((o) => Number(o.price_yer))) : null;
+    rows.sort((a, b) => {
+      const x = price(a),
+        y = price(b);
+      if (x === null) return y === null ? 0 : 1;
+      if (y === null) return -1;
+      return s.sort === "price_asc" ? x - y : y - x;
+    });
+  }
   const cities = [
     ...new Set(
       (data as unknown as Row[]).flatMap(
@@ -74,7 +98,17 @@ function Catalog() {
   const logged = useRef("");
   useEffect(() => {
     if (isLoading || isError || rows.length !== 0 || !s.q?.trim()) return;
-    const key = JSON.stringify([s.q, s.category, s.model, s.year, s.condition, s.quality, s.city]);
+    const key = JSON.stringify([
+      s.q,
+      s.category,
+      s.model,
+      s.year,
+      s.condition,
+      s.quality,
+      s.city,
+      s.minPrice,
+      s.maxPrice,
+    ]);
     if (key === logged.current) return;
     logged.current = key;
     void supabase.rpc("record_zero_result_search", { _term: s.q.trim() });
@@ -89,6 +123,8 @@ function Catalog() {
     s.condition,
     s.quality,
     s.city,
+    s.minPrice,
+    s.maxPrice,
   ]);
   const chip = (on: boolean) =>
     `rounded-full border px-3 py-1 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`;
@@ -102,6 +138,62 @@ function Catalog() {
           placeholder="ابحث بالاسم أو OEM"
           className="h-10 w-full rounded-lg border bg-card px-3"
         />
+        <form
+          key={JSON.stringify([s.minPrice, s.maxPrice])}
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            const min = String(form.get("min") ?? ""),
+              max = String(form.get("max") ?? "");
+            void nav({
+              search: (p) => ({
+                ...p,
+                minPrice: min === "" ? undefined : Number(min),
+                maxPrice: max === "" ? undefined : Number(max),
+              }),
+            });
+          }}
+        >
+          <label className="block text-sm">
+            السعر الأدنى (ر.ي)
+            <input
+              name="min"
+              type="number"
+              min="0"
+              defaultValue={s.minPrice}
+              className="w-full rounded-lg border bg-card p-2"
+            />
+          </label>
+          <label className="block text-sm">
+            السعر الأعلى (ر.ي)
+            <input
+              name="max"
+              type="number"
+              min="0"
+              defaultValue={s.maxPrice}
+              className="w-full rounded-lg border bg-card p-2"
+            />
+          </label>
+          <button className="rounded-lg border px-3 py-2" type="submit">
+            تطبيق السعر
+          </button>
+        </form>
+        <label className="block text-sm">
+          ترتيب النتائج
+          <select
+            className="w-full rounded-lg border bg-card p-2"
+            value={s.sort ?? ""}
+            onChange={(e) => set("sort", e.target.value)}
+          >
+            <option value="">الافتراضي</option>
+            <option value="price_asc">الأقل سعراً</option>
+            <option value="price_desc">الأعلى سعراً</option>
+          </select>
+        </label>
+        <p className="text-xs text-muted-foreground">
+          الفلاتر والترتيب ضمن نتائج البحث المحملة (حتى 60 قطعة).
+        </p>
         <F t="النوع">
           {[["", "الكل"], ...Object.entries(CONDITION)].map(([v, l]) => (
             <button
