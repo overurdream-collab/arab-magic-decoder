@@ -71,7 +71,10 @@ function PartPage() {
     );
   const offers = [...p.seller_offers]
     .filter((o) => o.is_active)
-    .sort((a, b) => Number(a.price_yer) - Number(b.price_yer));
+    .sort((a, b) => {
+      const availability = Number(b.stock_qty > 0) - Number(a.stock_qty > 0);
+      return availability || Number(a.price_yer) - Number(b.price_yer);
+    });
   const cheapestAvailable = offers.find((o) => o.stock_qty > 0)?.id;
   const specs = Object.entries((p.specs ?? {}) as Record<string, unknown>);
 
@@ -149,10 +152,10 @@ function PartPage() {
       <p className="mb-4 text-sm text-muted-foreground">
         الطلب طلب توفر من التاجر، وليس عملية دفع أو شراء إلكتروني مؤكدة.
       </p>
+      {offers.length === 0 && (
+        <p className="text-muted-foreground">لا توجد عروض من تجار معتمدين لهذه القطعة حالياً.</p>
+      )}
       <div className="space-y-3">
-        {offers.length === 0 && (
-          <p className="text-muted-foreground">لا توجد عروض نشطة لهذه القطعة حالياً.</p>
-        )}
         {offers.map((o) => (
           <div
             key={o.id}
@@ -189,7 +192,7 @@ function PartPage() {
             </span>
             <b className="text-lg text-primary">{fmtYER(Number(o.price_yer))}</b>
             {o.id === cheapestAvailable && (
-              <span className="text-xs font-bold text-primary">الأرخص بين المتوفر</span>
+              <span className="text-xs font-bold text-primary">الأرخص من المتوفر</span>
             )}
             <span className="text-xs text-muted-foreground">
               {o.stock_qty > 0 ? "متوفر حسب المخزون المسجل" : "نفد المخزون"}
