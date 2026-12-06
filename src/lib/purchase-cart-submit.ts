@@ -1,4 +1,4 @@
-import { batchArguments, type CartLine } from "./purchase-cart";
+import { batchArguments, type CartLine } from "./purchase-cart.ts";
 
 type BatchArgs = ReturnType<typeof batchArguments>;
 type BatchResult = { data: string[] | null; error: unknown };
