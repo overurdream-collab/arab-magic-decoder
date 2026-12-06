@@ -35,3 +35,11 @@ test("limit distinct offers without preventing quantity updates", () => {
   assert.throws(() => putCartLine(lines, a));
   assert.equal(putCartLine(lines, { ...lines[0], quantity: 3 }).length, 20);
 });
+
+test("quantity changes preserve row order and copy input", () => {
+  const input = { ...a, quantity: 3 };
+  const changed = putCartLine([a, b], input);
+  assert.deepEqual(batchArguments(changed), { _offers: ["a", "b"], _quantities: [3, 3] });
+  input.quantity = 1;
+  assert.equal(changed[0].quantity, 3);
+});
