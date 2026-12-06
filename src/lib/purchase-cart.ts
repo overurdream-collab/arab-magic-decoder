@@ -14,7 +14,9 @@ export function putCartLine(lines: CartLine[], line: CartLine): CartLine[] {
   }
   const next = lines.filter((item) => item.offerId !== line.offerId);
   if (next.length >= 20) throw new Error("cart full");
-  return [...next, line];
+  return lines.some((item) => item.offerId === line.offerId)
+    ? lines.map((item) => item.offerId === line.offerId ? { ...line } : item)
+    : [...next, { ...line }];
 }
 
 export function removeCartLine(lines: CartLine[], offerId: string): CartLine[] {
