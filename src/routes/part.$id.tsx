@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { usePurchaseCart } from "./__root";
 import { PurchaseCartPanel } from "@/components/PurchaseCartPanel";
-import { putCartLine, type CartLine } from "@/lib/purchase-cart";
+import { putCartLine } from "@/lib/purchase-cart";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, Package, Star, Truck } from "lucide-react";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/part/$id")({
 function PartPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const { cart, setCart } = usePurchaseCart();
   const [requestQuantities, setRequestQuantities] = useState<Record<string, number>>({});
   const [requestMessage, setRequestMessage] = useState("");
 
