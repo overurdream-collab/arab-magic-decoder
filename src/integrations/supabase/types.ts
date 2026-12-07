@@ -771,6 +771,10 @@ export type Database = {
         Returns: string
       }
       buyer_cancel_request: { Args: { _request_id: string }; Returns: boolean }
+      create_purchase_request_batch: {
+        Args: { _offers: string[]; _quantities: number[] }
+        Returns: string[]
+      }
       create_purchase_request: {
         Args: { _offer_id: string; _qty?: number }
         Returns: string
