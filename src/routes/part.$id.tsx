@@ -26,6 +26,7 @@ function PartPage() {
   const { cart, setCart } = usePurchaseCart();
   const [requestQuantities, setRequestQuantities] = useState<Record<string, number>>({});
   const [requestMessage, setRequestMessage] = useState("");
+  const [cartBusy, setCartBusy] = useState(false);
 
   async function submitBatch(args: { _offers: string[]; _quantities: number[] }) {
     const { data, error } = await supabase.auth.getUser();
@@ -198,7 +199,7 @@ function PartPage() {
             <button
               className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               disabled={
-                o.stock_qty < 1 ||
+                cartBusy || o.stock_qty < 1 ||
                 !Number.isInteger(requestQuantities[o.id] ?? 1) ||
                 (requestQuantities[o.id] ?? 1) < 1 ||
                 (requestQuantities[o.id] ?? 1) > Math.min(20, o.stock_qty)
@@ -222,7 +223,7 @@ function PartPage() {
           </div>
         ))}
       </div>
-      <PurchaseCartPanel lines={cart} onChange={setCart} rpc={submitBatch}
+      <PurchaseCartPanel lines={cart} onChange={setCart} rpc={submitBatch} onBusyChange={setCartBusy}
         onSubmitted={() => { void navigate({ to: "/orders" }); }} />
     </main>
   );
