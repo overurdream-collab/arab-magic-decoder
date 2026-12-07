@@ -14,8 +14,10 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted }: Props) 
   const [error, setError] = useState("");
   const lock = useRef(false);
   const [uncertain, setUncertain] = useState(false);
+  const [reviewedLines, setReviewedLines] = useState<CartLine[] | null>(null);
+  const confirmed = reviewedLines === lines;
   async function submit() {
-    if (lock.current || !lines.length || uncertain) return;
+    if (lock.current || !lines.length || uncertain || !confirmed) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -30,6 +32,7 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted }: Props) 
       lock.current = false;
       setBusy(false);
     }
+    setReviewedLines(null);
     onChange([]);
     onSubmitted(ids);
   }
@@ -58,9 +61,19 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted }: Props) 
       <p>السعر النهائي والتوفر يخضعان لتأكيد الخادم.</p>
       {error && <p role="alert">{error}</p>}
       {uncertain && <button type="button" onClick={() => { setUncertain(false); setError(""); }}>راجعت طلباتي وأريد إعادة المحاولة</button>}
-      <button type="button" disabled={busy || uncertain || !lines.length} onClick={() => void submit()}>
-        {busy ? "جارٍ الإرسال" : "إرسال طلبات التوفر"}
-      </button>
+      {confirmed && !uncertain ? (
+        <div role="group" aria-label="تأكيد طلبات التوفر">
+          <p>راجع الكميات والإجمالي أعلاه. هذا طلب توفر وليس دفعاً إلكترونياً.</p>
+          <button type="button" disabled={busy} onClick={() => setReviewedLines(null)}>رجوع للتعديل</button>
+          <button type="button" disabled={busy || !lines.length} onClick={() => void submit()}>
+            {busy ? "جارٍ الإرسال" : "تأكيد إرسال طلبات التوفر"}
+          </button>
+        </div>
+      ) : (
+        <button type="button" disabled={busy || uncertain || !lines.length} onClick={() => setReviewedLines(lines)}>
+          مراجعة الطلب قبل الإرسال
+        </button>
+      )}
     </section>
   );
 }
