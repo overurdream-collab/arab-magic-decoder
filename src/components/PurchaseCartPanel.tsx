@@ -7,9 +7,10 @@ type Props = {
   onChange: (lines: CartLine[]) => void;
   rpc: Parameters<typeof submitPurchaseCart>[1];
   onSubmitted: (ids: string[]) => void;
+  onBusyChange?: (busy: boolean) => void;
 };
 
-export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted }: Props) {
+export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted, onBusyChange }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -20,6 +21,7 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted }: Props) 
     if (lock.current || !lines.length || uncertain || !confirmed) return;
     lock.current = true;
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     let ids: string[];
     try {
@@ -31,6 +33,7 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted }: Props) 
     } finally {
       lock.current = false;
       setBusy(false);
+      onBusyChange?.(false);
     }
     setReviewedLines(null);
     onChange([]);
