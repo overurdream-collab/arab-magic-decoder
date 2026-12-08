@@ -37,13 +37,15 @@ function PartPage() {
     data: p,
     isLoading,
     isError,
+    refetch,
   } = useQuery({ queryKey: ["part", id], queryFn: () => fetchPart(id) });
   if (isLoading) return <p className="p-10 text-center text-muted-foreground">جارٍ التحميل…</p>;
   if (isError)
     return (
-      <p role="alert" className="p-10 text-destructive">
-        تعذر تحميل تفاصيل القطعة.
-      </p>
+      <div className="p-10">
+        <p role="alert" className="text-destructive">تعذر تحميل تفاصيل القطعة.</p>
+        <button type="button" className="mt-3 rounded-lg border px-3 py-2" onClick={() => void refetch()}>إعادة المحاولة</button>
+      </div>
     );
   if (!p)
     return (
@@ -178,6 +180,10 @@ function PartPage() {
             <b className="text-lg text-primary">{fmtYER(Number(o.price_yer))}</b>
             {o.id === cheapestAvailable && (
               <span className="text-xs font-bold text-primary">الأرخص من المتوفر</span>
+            )}
+            <span className="text-xs text-muted-foreground">{o.stock_qty > 0 ? `متوفر: ${o.stock_qty}` : "نفد المخزون"}</span>
+            {o.stock_qty > 0 && Number.isInteger(requestQuantities[o.id] ?? 1) && (requestQuantities[o.id] ?? 1) >= 1 && (requestQuantities[o.id] ?? 1) <= Math.min(20, o.stock_qty) && (
+              <span className="text-sm">الإجمالي التقديري: {fmtYER(Number(o.price_yer) * (requestQuantities[o.id] ?? 1))}</span>
             )}
             <label className="flex items-center gap-2 text-sm">
               الكمية
