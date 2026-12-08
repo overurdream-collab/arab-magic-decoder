@@ -42,7 +42,9 @@ try {
   console.log("PART_PAGE_URL", buyerPage.url());
   console.log("PART_PAGE_TEXT", (await buyerPage.locator("body").innerText()).slice(0, 5000));
   console.log("BROWSER_DIAGNOSTICS", diagnostics.join("\\n"));
-  await buyerPage.getByRole("button", { name: "أرسل طلب توفر" }).click();
+  await buyerPage.getByRole("button", { name: "أضف إلى السلة" }).click();
+  await buyerPage.getByRole("button", { name: "مراجعة الطلب قبل الإرسال" }).click();
+  await buyerPage.getByRole("button", { name: "تأكيد إرسال طلبات التوفر" }).click();
   await buyerPage.waitForTimeout(1500);
   console.log("AFTER_REQUEST_URL", buyerPage.url());
   console.log("AFTER_REQUEST_TEXT", (await buyerPage.locator("body").innerText()).slice(0, 4000));
