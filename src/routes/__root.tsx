@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, createContext, useContext, useSyncExternalStore, type ReactNode, type Dispatch, type SetStateAction } from "react";
 
+import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -142,6 +143,17 @@ export function usePurchaseCart() {
 }
 
 function RootComponent() {
+  const [owner, setOwner] = useState<string | null>(null);
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setOwner(session?.user.id ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  return <AccountCart key={owner ?? "anonymous"} />;
+}
+
+function AccountCart() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const { queryClient } = Route.useRouteContext();
 
