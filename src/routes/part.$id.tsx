@@ -43,8 +43,16 @@ function PartPage() {
   if (isError)
     return (
       <div className="p-10">
-        <p role="alert" className="text-destructive">تعذر تحميل تفاصيل القطعة.</p>
-        <button type="button" className="mt-3 rounded-lg border px-3 py-2" onClick={() => void refetch()}>إعادة المحاولة</button>
+        <p role="alert" className="text-destructive">
+          تعذر تحميل تفاصيل القطعة.
+        </p>
+        <button
+          type="button"
+          className="mt-3 rounded-lg border px-3 py-2"
+          onClick={() => void refetch()}
+        >
+          إعادة المحاولة
+        </button>
       </div>
     );
   if (!p)
@@ -181,10 +189,17 @@ function PartPage() {
             {o.id === cheapestAvailable && (
               <span className="text-xs font-bold text-primary">الأرخص من المتوفر</span>
             )}
-            <span className="text-xs text-muted-foreground">{o.stock_qty > 0 ? `متوفر: ${o.stock_qty}` : "نفد المخزون"}</span>
-            {o.stock_qty > 0 && Number.isInteger(requestQuantities[o.id] ?? 1) && (requestQuantities[o.id] ?? 1) >= 1 && (requestQuantities[o.id] ?? 1) <= Math.min(20, o.stock_qty) && (
-              <span className="text-sm">الإجمالي التقديري: {fmtYER(Number(o.price_yer) * (requestQuantities[o.id] ?? 1))}</span>
-            )}
+            <span className="text-xs text-muted-foreground">
+              {o.stock_qty > 0 ? `متوفر: ${o.stock_qty}` : "نفد المخزون"}
+            </span>
+            {o.stock_qty > 0 &&
+              Number.isInteger(requestQuantities[o.id] ?? 1) &&
+              (requestQuantities[o.id] ?? 1) >= 1 &&
+              (requestQuantities[o.id] ?? 1) <= Math.min(20, o.stock_qty) && (
+                <span className="text-sm">
+                  الإجمالي التقديري: {fmtYER(Number(o.price_yer) * (requestQuantities[o.id] ?? 1))}
+                </span>
+              )}
             <label className="flex items-center gap-2 text-sm">
               الكمية
               <input
@@ -205,32 +220,43 @@ function PartPage() {
             <button
               className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               disabled={
-                cartBusy || o.stock_qty < 1 ||
+                cartBusy ||
+                o.stock_qty < 1 ||
                 !Number.isInteger(requestQuantities[o.id] ?? 1) ||
                 (requestQuantities[o.id] ?? 1) < 1 ||
                 (requestQuantities[o.id] ?? 1) > Math.min(20, o.stock_qty)
               }
               onClick={() => {
                 try {
-                  setCart(putCartLine(cart, {
-                    offerId: o.id, name: p.name_ar + " — " + (o.sellers?.name ?? "التاجر"),
-                    price: Number(o.price_yer), stock: o.stock_qty,
-                    quantity: requestQuantities[o.id] ?? 1,
-                  }));
+                  setCart(
+                    putCartLine(cart, {
+                      offerId: o.id,
+                      name: p.name_ar + " — " + (o.sellers?.name ?? "التاجر"),
+                      price: Number(o.price_yer),
+                      stock: o.stock_qty,
+                      quantity: requestQuantities[o.id] ?? 1,
+                    }),
+                  );
                   setRequestMessage("");
                 } catch {
                   setRequestMessage("تعذر إضافة العرض إلى السلة. تحقق من الكمية وعدد العروض.");
                 }
               }}
             >
-              {o.stock_qty < 1
-                ? "غير متوفر" : "أضف إلى السلة"}
+              {o.stock_qty < 1 ? "غير متوفر" : "أضف إلى السلة"}
             </button>
           </div>
         ))}
       </div>
-      <PurchaseCartPanel lines={cart} onChange={setCart} rpc={submitBatch} onBusyChange={setCartBusy}
-        onSubmitted={() => { void navigate({ to: "/orders" }); }} />
+      <PurchaseCartPanel
+        lines={cart}
+        onChange={setCart}
+        rpc={submitBatch}
+        onBusyChange={setCartBusy}
+        onSubmitted={() => {
+          void navigate({ to: "/orders" });
+        }}
+      />
     </main>
   );
 }
