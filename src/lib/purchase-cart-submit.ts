@@ -11,9 +11,12 @@ export async function submitPurchaseCart(
   const args = batchArguments(lines);
   const { data, error } = await rpc(args);
   if (error) throw error;
-  if (!Array.isArray(data) || data.length !== args._offers.length ||
-      data.some(id => typeof id !== "string" || !id) ||
-      new Set(data).size !== data.length) {
+  if (
+    !Array.isArray(data) ||
+    data.length !== args._offers.length ||
+    data.some((id) => typeof id !== "string" || !id) ||
+    new Set(data).size !== data.length
+  ) {
     throw new Error("Unconfirmed batch response; check existing requests before retrying");
   }
   return [...data];
