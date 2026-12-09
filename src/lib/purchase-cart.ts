@@ -7,15 +7,21 @@ export type CartLine = {
 };
 
 export function putCartLine(lines: CartLine[], line: CartLine): CartLine[] {
-  if (!line.offerId || !Number.isFinite(line.price) || line.price < 0 ||
-      !Number.isInteger(line.quantity) || line.quantity < 1 ||
-      line.quantity > Math.min(20, line.stock) || !Number.isInteger(line.stock)) {
+  if (
+    !line.offerId ||
+    !Number.isFinite(line.price) ||
+    line.price < 0 ||
+    !Number.isInteger(line.quantity) ||
+    line.quantity < 1 ||
+    line.quantity > Math.min(20, line.stock) ||
+    !Number.isInteger(line.stock)
+  ) {
     throw new Error("invalid cart line");
   }
   const next = lines.filter((item) => item.offerId !== line.offerId);
   if (next.length >= 20) throw new Error("cart full");
   return lines.some((item) => item.offerId === line.offerId)
-    ? lines.map((item) => item.offerId === line.offerId ? { ...line } : item)
+    ? lines.map((item) => (item.offerId === line.offerId ? { ...line } : item))
     : [...next, { ...line }];
 }
 
