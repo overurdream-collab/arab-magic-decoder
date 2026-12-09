@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { putCartLine, removeCartLine, cartTotal, batchArguments } from "../src/lib/purchase-cart.ts";
+import {
+  putCartLine,
+  removeCartLine,
+  cartTotal,
+  batchArguments,
+} from "../src/lib/purchase-cart.ts";
 
 const a = { offerId: "a", name: "Part A", price: 10, stock: 5, quantity: 2 };
 const b = { offerId: "b", name: "Part B", price: 7, stock: 3, quantity: 3 };
