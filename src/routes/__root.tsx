@@ -8,8 +8,18 @@ import {
   type ErrorComponentProps,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  createContext,
+  useContext,
+  useSyncExternalStore,
+  type ReactNode,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 
+import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/SiteHeader";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -132,14 +142,42 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+import type { CartLine } from "@/lib/purchase-cart";
+
+const CartContext = createContext<{
+  cart: CartLine[];
+  setCart: Dispatch<SetStateAction<CartLine[]>>;
+} | null>(null);
+export function usePurchaseCart() {
+  const value = useContext(CartContext);
+  if (!value) throw new Error("Missing cart provider");
+  return value;
+}
+
 function RootComponent() {
+  const [owner, setOwner] = useState<string | null>(null);
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setOwner(session?.user.id ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  return <AccountCart key={owner ?? "anonymous"} />;
+}
+
+function AccountCart() {
+  const [cart, setCart] = useState<CartLine[]>([]);
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <SiteHeader />
-      <Outlet />
+      <CartContext.Provider value={{ cart, setCart }}>
+        <SiteHeader />
+        <Outlet />
+      </CartContext.Provider>
     </QueryClientProvider>
   );
 }

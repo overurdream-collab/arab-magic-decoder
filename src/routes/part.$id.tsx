@@ -1,5 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { usePurchaseCart } from "./__root";
+import { PurchaseCartPanel } from "@/components/PurchaseCartPanel";
+import { putCartLine } from "@/lib/purchase-cart";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, Package, Star, Truck } from "lucide-react";
@@ -20,41 +23,37 @@ export const Route = createFileRoute("/part/$id")({
 function PartPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
-  const [requestBusy, setRequestBusy] = useState("");
+  const { cart, setCart } = usePurchaseCart();
   const [requestQuantities, setRequestQuantities] = useState<Record<string, number>>({});
   const [requestMessage, setRequestMessage] = useState("");
+  const [cartBusy, setCartBusy] = useState(false);
 
-  async function requestOffer(offerId: string, quantity: number) {
-    setRequestBusy(offerId);
-    setRequestMessage("");
-    const { data: user } = await supabase.auth.getUser();
-    if (!user.user) {
-      setRequestBusy("");
-      setRequestMessage("سجّل الدخول أولًا من صفحة «طلباتي»، ثم عد لاختيار العرض.");
-      return;
-    }
-    const { error } = await supabase.rpc("create_purchase_request", {
-      _offer_id: offerId,
-      _qty: quantity,
-    });
-    setRequestBusy("");
-    if (error) {
-      setRequestMessage("تعذر إرسال الطلب: " + error.message);
-      return;
-    }
-    await navigate({ to: "/orders" });
+  async function submitBatch(args: { _offers: string[]; _quantities: number[] }) {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) throw new Error("Authentication required");
+    return supabase.rpc("create_purchase_request_batch", args);
   }
   const {
     data: p,
     isLoading,
     isError,
+    refetch,
   } = useQuery({ queryKey: ["part", id], queryFn: () => fetchPart(id) });
   if (isLoading) return <p className="p-10 text-center text-muted-foreground">جارٍ التحميل…</p>;
   if (isError)
     return (
-      <p role="alert" className="p-10 text-destructive">
-        تعذر تحميل تفاصيل القطعة.
-      </p>
+      <div className="p-10">
+        <p role="alert" className="text-destructive">
+          تعذر تحميل تفاصيل القطعة.
+        </p>
+        <button
+          type="button"
+          className="mt-3 rounded-lg border px-3 py-2"
+          onClick={() => void refetch()}
+        >
+          إعادة المحاولة
+        </button>
+      </div>
     );
   if (!p)
     return (
@@ -190,6 +189,17 @@ function PartPage() {
             {o.id === cheapestAvailable && (
               <span className="text-xs font-bold text-primary">الأرخص من المتوفر</span>
             )}
+            <span className="text-xs text-muted-foreground">
+              {o.stock_qty > 0 ? `متوفر: ${o.stock_qty}` : "نفد المخزون"}
+            </span>
+            {o.stock_qty > 0 &&
+              Number.isInteger(requestQuantities[o.id] ?? 1) &&
+              (requestQuantities[o.id] ?? 1) >= 1 &&
+              (requestQuantities[o.id] ?? 1) <= Math.min(20, o.stock_qty) && (
+                <span className="text-sm">
+                  الإجمالي التقديري: {fmtYER(Number(o.price_yer) * (requestQuantities[o.id] ?? 1))}
+                </span>
+              )}
             <label className="flex items-center gap-2 text-sm">
               الكمية
               <input
@@ -198,7 +208,7 @@ function PartPage() {
                 max={Math.min(20, o.stock_qty)}
                 step={1}
                 value={requestQuantities[o.id] ?? 1}
-                disabled={!!requestBusy || o.stock_qty < 1}
+                disabled={o.stock_qty < 1}
                 onChange={(event) => {
                   const quantity = Number(event.target.value);
                   setRequestQuantities((previous) => ({ ...previous, [o.id]: quantity }));
@@ -210,23 +220,43 @@ function PartPage() {
             <button
               className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               disabled={
-                !!requestBusy ||
+                cartBusy ||
                 o.stock_qty < 1 ||
                 !Number.isInteger(requestQuantities[o.id] ?? 1) ||
                 (requestQuantities[o.id] ?? 1) < 1 ||
                 (requestQuantities[o.id] ?? 1) > Math.min(20, o.stock_qty)
               }
-              onClick={() => requestOffer(o.id, requestQuantities[o.id] ?? 1)}
+              onClick={() => {
+                try {
+                  setCart(
+                    putCartLine(cart, {
+                      offerId: o.id,
+                      name: p.name_ar + " — " + (o.sellers?.name ?? "التاجر"),
+                      price: Number(o.price_yer),
+                      stock: o.stock_qty,
+                      quantity: requestQuantities[o.id] ?? 1,
+                    }),
+                  );
+                  setRequestMessage("");
+                } catch {
+                  setRequestMessage("تعذر إضافة العرض إلى السلة. تحقق من الكمية وعدد العروض.");
+                }
+              }}
             >
-              {o.stock_qty < 1
-                ? "غير متوفر"
-                : requestBusy === o.id
-                  ? "جارٍ الإرسال…"
-                  : "أرسل طلب توفر"}
+              {o.stock_qty < 1 ? "غير متوفر" : "أضف إلى السلة"}
             </button>
           </div>
         ))}
       </div>
+      <PurchaseCartPanel
+        lines={cart}
+        onChange={setCart}
+        rpc={submitBatch}
+        onBusyChange={setCartBusy}
+        onSubmitted={() => {
+          void navigate({ to: "/orders" });
+        }}
+      />
     </main>
   );
 }
