@@ -44,36 +44,61 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted, onBusyCha
       <h2>سلة القطع</h2>
       {!lines.length && <p>السلة فارغة</p>}
       <fieldset disabled={busy}>
-        {lines.map(line => (
+        {lines.map((line) => (
           <div key={line.offerId}>
             <strong>{line.name}</strong>
-            <label>الكمية
-              <select value={line.quantity} onChange={event => {
-                onChange(putCartLine(lines, { ...line, quantity: Number(event.target.value) }));
-              }}>
-                {Array.from({ length: Math.min(20, line.stock) }, (_, i) => i + 1).map(n =>
-                  <option key={n} value={n}>{n}</option>)}
+            <label>
+              الكمية
+              <select
+                value={line.quantity}
+                onChange={(event) => {
+                  onChange(putCartLine(lines, { ...line, quantity: Number(event.target.value) }));
+                }}
+              >
+                {Array.from({ length: Math.min(20, line.stock) }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
               </select>
             </label>
             <span>{(line.price * line.quantity).toLocaleString("ar")}</span>
-            <button type="button" onClick={() => onChange(removeCartLine(lines, line.offerId))}>حذف {line.name}</button>
+            <button type="button" onClick={() => onChange(removeCartLine(lines, line.offerId))}>
+              حذف {line.name}
+            </button>
           </div>
         ))}
       </fieldset>
       <p>الإجمالي التقديري: {cartTotal(lines).toLocaleString("ar")}</p>
       <p>السعر النهائي والتوفر يخضعان لتأكيد الخادم.</p>
       {error && <p role="alert">{error}</p>}
-      {uncertain && <button type="button" onClick={() => { setUncertain(false); setError(""); }}>راجعت طلباتي وأريد إعادة المحاولة</button>}
+      {uncertain && (
+        <button
+          type="button"
+          onClick={() => {
+            setUncertain(false);
+            setError("");
+          }}
+        >
+          راجعت طلباتي وأريد إعادة المحاولة
+        </button>
+      )}
       {confirmed && !uncertain ? (
         <div role="group" aria-label="تأكيد طلبات التوفر">
           <p>راجع الكميات والإجمالي أعلاه. هذا طلب توفر وليس دفعاً إلكترونياً.</p>
-          <button type="button" disabled={busy} onClick={() => setReviewedLines(null)}>رجوع للتعديل</button>
+          <button type="button" disabled={busy} onClick={() => setReviewedLines(null)}>
+            رجوع للتعديل
+          </button>
           <button type="button" disabled={busy || !lines.length} onClick={() => void submit()}>
             {busy ? "جارٍ الإرسال" : "تأكيد إرسال طلبات التوفر"}
           </button>
         </div>
       ) : (
-        <button type="button" disabled={busy || uncertain || !lines.length} onClick={() => setReviewedLines(lines)}>
+        <button
+          type="button"
+          disabled={busy || uncertain || !lines.length}
+          onClick={() => setReviewedLines(lines)}
+        >
           مراجعة الطلب قبل الإرسال
         </button>
       )}
