@@ -208,7 +208,7 @@ function PartPage() {
                 max={Math.min(20, o.stock_qty)}
                 step={1}
                 value={requestQuantities[o.id] ?? 1}
-                disabled={o.stock_qty < 1}
+                disabled={cartBusy || o.stock_qty < 1}
                 onChange={(event) => {
                   const quantity = Number(event.target.value);
                   setRequestQuantities((previous) => ({ ...previous, [o.id]: quantity }));
