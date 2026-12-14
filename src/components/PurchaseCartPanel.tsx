@@ -29,6 +29,7 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted, onBusyCha
     } catch {
       setError("تعذر تأكيد الطلب. راجع طلباتك قبل إعادة المحاولة لتجنب التكرار.");
       setUncertain(true);
+      setReviewedLines(null);
       return;
     } finally {
       lock.current = false;
@@ -43,7 +44,7 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted, onBusyCha
     <section dir="rtl" aria-label="سلة القطع">
       <h2>سلة القطع</h2>
       {!lines.length && <p>السلة فارغة</p>}
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || uncertain}>
         {lines.map((line) => (
           <div key={line.offerId}>
             <strong>{line.name}</strong>
