@@ -47,7 +47,10 @@ jobs:
           site_url = "http://127.0.0.1:4173"
           additional_redirect_urls = ["http://127.0.0.1:4173/account?recovery=1"]
           [auth.sms]
+          # CLI 3.1 runtime still maps enable_signup to GOTRUE_EXTERNAL_PHONE_ENABLED.
+          # Keep enabled for the generated config's current provider switch as well.
           enabled = true
+          enable_signup = true
           enable_confirmations = true
           max_frequency = "1m"
           [auth.hook.send_sms]
@@ -57,6 +60,8 @@ jobs:
           CONFIG
           supabase start --exclude mailpit
           supabase db reset
+          AUTH_CONTAINER=$(docker ps --filter 'name=supabase_auth_' --format '{{.ID}}' | head -n 1)
+          docker inspect "$AUTH_CONTAINER" --format '{{json .Config.Env}}' | python3 -c 'import json,sys; env=dict(value.split("=",1) for value in json.load(sys.stdin)); keys=["GOTRUE_EXTERNAL_PHONE_ENABLED","GOTRUE_HOOK_SEND_SMS_ENABLED"]; assert all(env.get(key)=="true" for key in keys), "Local phone provider or SMS hook is not active"; print("PASS local phone provider and signed SMS hook are active")'
           supabase status -o env > /tmp/supabase.env
           cat /tmp/supabase.env | sed -E 's/(KEY|TOKEN)=.*/\1=[REDACTED]/'
       - name: Install app and browser dependencies
