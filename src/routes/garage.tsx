@@ -1,3 +1,4 @@
+import { AuthBox } from "@/components/AuthBox";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -63,80 +64,12 @@ function GaragePage() {
         <Car className="h-8 w-8 text-primary" />
         سياراتي
       </h1>
-      {session ? <Garage userId={session.user.id} /> : <AuthBox />}
-    </main>
-  );
-}
-
-function AuthBox() {
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
-  const [name, setName] = useState("");
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setMsg("");
-    const r =
-      mode === "in"
-        ? await supabase.auth.signInWithPassword({ email, password: pw })
-        : await supabase.auth.signUp({
-            email,
-            password: pw,
-            options: {
-              data: { full_name: name },
-              emailRedirectTo: `${window.location.origin}/garage`,
-            },
-          });
-    setBusy(false);
-    if (r.error) setMsg(r.error.message);
-    else if (mode === "up" && !r.data.session)
-      setMsg("تم إنشاء الحساب — تحقق من بريدك لتأكيده ثم سجّل الدخول.");
-  }
-  return (
-    <form onSubmit={submit} className="mx-auto max-w-sm space-y-3 rounded-2xl border bg-card p-6">
-      <p className="font-bold">{mode === "in" ? "سجّل الدخول لحفظ سياراتك" : "إنشاء حساب جديد"}</p>
-      {mode === "up" && (
-        <input
-          className={input}
-          placeholder="الاسم"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
+      {session ? (
+        <Garage userId={session.user.id} />
+      ) : (
+        <AuthBox title="سجّل الدخول لحفظ سياراتك" redirectPath="/garage" />
       )}
-      <input
-        className={input}
-        type="email"
-        required
-        placeholder="البريد الإلكتروني"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        dir="ltr"
-      />
-      <input
-        className={input}
-        type="password"
-        required
-        minLength={6}
-        placeholder="كلمة المرور"
-        value={pw}
-        onChange={(e) => setPw(e.target.value)}
-        dir="ltr"
-      />
-      {msg && <p className="text-sm text-muted-foreground">{msg}</p>}
-      <button className={`${btn} w-full`} disabled={busy}>
-        {mode === "in" ? "دخول" : "تسجيل"}
-      </button>
-      <button
-        type="button"
-        className="w-full text-sm text-primary"
-        onClick={() => setMode(mode === "in" ? "up" : "in")}
-      >
-        {mode === "in" ? "ليس لديك حساب؟ أنشئ حسابًا" : "لديك حساب؟ سجّل الدخول"}
-      </button>
-    </form>
+    </main>
   );
 }
 
