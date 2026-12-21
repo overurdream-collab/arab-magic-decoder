@@ -47,7 +47,7 @@ jobs:
           site_url = "http://127.0.0.1:4173"
           additional_redirect_urls = ["http://127.0.0.1:4173/account?recovery=1"]
           [auth.sms]
-          enable_signup = true
+          enabled = true
           enable_confirmations = true
           max_frequency = "1m"
           [auth.hook.send_sms]
