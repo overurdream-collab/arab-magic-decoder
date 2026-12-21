@@ -1,3 +1,4 @@
+import { Webhook } from "standardwebhooks";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const base = process.env.BASE_URL ?? "http://127.0.0.1:4173";
@@ -5,18 +6,66 @@ if (!["127.0.0.1", "localhost"].includes(new URL(base).hostname))
   throw new Error("Phone OTP E2E requires a disposable local app");
 const browser = await chromium.launch({ headless: true });
 try {
-  const page = await browser.newPage();
-  await page.goto(`${base}/account`);
-  await page.getByRole("button", { name: "الدخول برقم الهاتف", exact: true }).click();
-  await page.getByLabel("رقم الهاتف مع رمز الدولة", { exact: true }).fill("+967777000099");
-  await page.getByRole("button", { name: "إرسال رمز التحقق", exact: true }).click();
-  await page.getByLabel("رمز التحقق", { exact: true }).waitFor({ timeout: 20000 });
-  // This is a simulated receiver on a disposable queue, not an SMS send.
   const headers = {
     authorization: `Bearer ${process.env.SMS_GATEWAY_DEVICE_TOKEN}`,
     "x-gateway-device": process.env.SMS_GATEWAY_DEVICE_ID,
     "content-type": "application/json",
   };
+  // Confirm the signed HTTP route and service-only queue independently of GoTrue transport.
+  const probeId = `probe-${Date.now()}`;
+  const timestamp = new Date();
+  const probeBody = JSON.stringify({ user: { phone: "967777000098" }, sms: { otp: "123456" } });
+  const signature = new Webhook(process.env.SUPABASE_SEND_SMS_HOOK_SECRET.replace(/^v1,/, "")).sign(
+    probeId,
+    timestamp,
+    probeBody,
+  );
+  const probe = await fetch(`${base}/api/auth/send-sms`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "webhook-id": probeId,
+      "webhook-timestamp": String(Math.floor(timestamp.getTime() / 1000)),
+      "webhook-signature": signature,
+    },
+    body: probeBody,
+  });
+  assert.equal(probe.status, 200, "signed HTTP hook must reach the service-only queue");
+  const probeClaim = await fetch(`${base}/api/gateway/poll`, {
+    method: "POST",
+    headers,
+    body: "{}",
+  });
+  assert.equal(probeClaim.status, 200);
+  const probeJob = await probeClaim.json();
+  const probeAck = await fetch(`${base}/api/gateway/ack`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      id: probeJob.id,
+      claim_token: probeJob.claim_token,
+      status: "submitted",
+    }),
+  });
+  assert.equal(probeAck.status, 200);
+  console.log("PASS signed HTTP hook, service queue and simulated device acknowledgement");
+  const page = await browser.newPage();
+  await page.goto(`${base}/account`);
+  await page.getByRole("button", { name: "الدخول برقم الهاتف", exact: true }).click();
+  await page.getByLabel("رقم الهاتف مع رمز الدولة", { exact: true }).fill("+967777000099");
+  const authResponsePromise = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/auth/v1/otp",
+  );
+  await page.getByRole("button", { name: "إرسال رمز التحقق", exact: true }).click();
+  const authResponse = await authResponsePromise;
+  if (!authResponse.ok()) {
+    const failure = await authResponse.json();
+    throw new Error(
+      `Local Auth SMS request failed: HTTP ${authResponse.status()}, code ${failure.error_code ?? failure.code ?? "unknown"}`,
+    );
+  }
+  await page.getByLabel("رمز التحقق", { exact: true }).waitFor({ timeout: 20000 });
+  // This is a simulated receiver on a disposable queue, not an SMS send.
   const claimed = await fetch(`${base}/api/gateway/poll`, { method: "POST", headers, body: "{}" });
   assert.equal(claimed.status, 200);
   const job = await claimed.json();
