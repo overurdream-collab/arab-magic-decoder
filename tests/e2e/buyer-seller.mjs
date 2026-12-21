@@ -11,7 +11,7 @@ async function login(page, credentials, path) {
   await page.goto(`${base}${path}`);
   await page.getByPlaceholder("البريد الإلكتروني").fill(credentials.email);
   await page.getByPlaceholder("كلمة المرور").fill(credentials.password);
-  await page.getByRole("button", { name: "دخول" }).click();
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
   await page
     .getByText(/جارٍ التحميل|جارٍ التحقق/)
     .first()

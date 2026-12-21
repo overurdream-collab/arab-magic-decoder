@@ -12,7 +12,7 @@ async function login(page, credentials) {
   await page.goto(`${base}/garage`);
   await page.getByPlaceholder("البريد الإلكتروني").fill(credentials.email);
   await page.getByPlaceholder("كلمة المرور").fill(credentials.password);
-  await page.getByRole("button", { name: "دخول" }).click();
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
   await page.getByRole("heading", { name: "سياراتي" }).waitFor({ timeout: 15000 });
   await page.getByText(/سيارة محفوظة/).waitFor({ timeout: 15000 });
 }
