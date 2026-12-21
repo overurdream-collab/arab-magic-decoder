@@ -26,7 +26,7 @@ jobs:
       - name: Public route availability smoke
         run: |
           set -e
-          for route in / /catalog /seller /admin /garage; do
+          for route in / /catalog /seller /admin /garage /account; do
             curl -fsS --max-time 15 "http://127.0.0.1:4173$route" -o /dev/null
             echo "PASS $route"
           done
