@@ -35,3 +35,5 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 \i supabase/migrations/20261115080000_catalog_import_audit.sql
 \i supabase/migrations/20261201000000_delivery_handoff.sql
 \i supabase/migrations/20261201020000_batch_purchase_requests.sql
+
+\i supabase/migrations/20261221000000_addressed_checkout.sql

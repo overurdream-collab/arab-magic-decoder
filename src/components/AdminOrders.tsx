@@ -1,3 +1,5 @@
+import { DeliveryAddress } from "@/components/DeliveryAddress";
+import type { DeliveryAddress as Address } from "@/lib/checkout";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +11,8 @@ type AdminRequest = {
   buyer_name: string;
   part_name: string;
   seller_name: string;
+  address_snapshot?: Address | null;
+  checkout_id?: string | null;
   qty: number;
   price_yer: number;
   status: string;
@@ -105,6 +109,7 @@ export function AdminOrders() {
           {request.review_note && (
             <p className="text-sm text-muted-foreground">ملاحظة: {request.review_note}</p>
           )}
+          <DeliveryAddress address={request.address_snapshot} />
           <PurchaseRequestHistory requestId={request.id} />
         </article>
       ))}
