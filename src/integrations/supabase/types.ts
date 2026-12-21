@@ -760,6 +760,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      enqueue_gateway_sms: { Args: { _event_id: string; _ciphertext: string; _expires_at: string }; Returns: string };
+      claim_gateway_sms: { Args: { _device_id: string }; Returns: Json };
+      ack_gateway_sms: { Args: { _device_id: string; _job_id: string; _claim_token: string; _status: string; _failure_code?: string }; Returns: boolean };
       admin_commit_catalog: { Args: { _id: string }; Returns: Json }
       admin_search_gap_summary: { Args: never; Returns: Json }
       admin_stage_catalog: {

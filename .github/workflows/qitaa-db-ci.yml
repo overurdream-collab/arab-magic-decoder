@@ -65,3 +65,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/delivery_handoff.sql
       - name: Assert atomic multi-offer request submission
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/purchase_request_batch.sql
+      - name: Assert service-only encrypted SMS queue and terminal outcomes
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/sms_gateway.sql

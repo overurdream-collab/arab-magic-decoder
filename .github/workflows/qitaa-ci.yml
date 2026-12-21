@@ -44,5 +44,7 @@ jobs:
         run: node --test tests/ci/browser-workflow-security.test.mjs
       - name: Delivery state regression tests
         run: bun test tests/delivery-state.test.ts
+      - name: Phone Auth and SMS Gateway boundary tests
+        run: bun test tests/phone-auth.test.ts tests/sms-gateway.test.ts
       - name: Production build
         run: bun run build

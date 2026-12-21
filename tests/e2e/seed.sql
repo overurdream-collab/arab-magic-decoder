@@ -26,3 +26,5 @@ SELECT public.admin_stage_catalog(
   'e2e-audit.csv'
 )->>'batch_id' AS audit_batch_id \gset
 SELECT public.admin_commit_catalog(:'audit_batch_id'::uuid);
+
+INSERT INTO public.sms_gateway_devices(id,active) VALUES ('qitaa-e2e-device',true);

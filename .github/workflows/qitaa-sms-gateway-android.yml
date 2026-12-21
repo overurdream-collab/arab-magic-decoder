@@ -1,0 +1,36 @@
+name: Qitaa SMS Gateway Android
+on:
+  pull_request:
+    branches: [main]
+    paths: ['integrations/smsgateway/**', '.github/workflows/qitaa-sms-gateway-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qitaa-sms-android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: integrations/smsgateway/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon assembleDebug testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qitaa-sms-gateway-debug
+          path: integrations/smsgateway/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -22,7 +22,7 @@ function AccountPage() {
       ) : session ? (
         <>
           <p dir="ltr" className="text-sm">
-            {session.user.email}
+            {session.user.email ?? session.user.phone}
           </p>
           {recovery === "1" && <PasswordReset key={session.user.id} />}
           <Profile key={session.user.id} userId={session.user.id} />
