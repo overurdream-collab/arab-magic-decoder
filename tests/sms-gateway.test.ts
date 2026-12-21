@@ -37,7 +37,7 @@ test("signed Auth hook enqueues an encrypted transient envelope, never generates
     ack: async () => {},
   };
   const handlers = createGatewayHandlers({ env: () => env, store: async () => store });
-  const body = { user: { phone: "+967777123456" }, sms: { otp: "123456" } };
+  const body = { user: { phone: "967777123456" }, sms: { otp: "123456" } };
   const raw = JSON.stringify(body);
   const now = new Date();
   const result = await handlers.hook(
@@ -51,7 +51,7 @@ test("signed Auth hook enqueues an encrypted transient envelope, never generates
   assert.equal(queued, 1);
   assert.equal(stored!.split(".").length, 5);
   const message = await openSms(stored!, key);
-  assert.equal(message.phone, body.user.phone);
+  assert.equal(message.phone, "+967777123456");
   assert.ok(message.message.includes(body.sms.otp));
   assert.deepEqual(await result.json(), {});
   assert.equal((await handlers.hook(request("/api/auth/send-sms", body))).status, 401);

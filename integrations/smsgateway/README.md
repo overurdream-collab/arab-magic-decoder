@@ -65,3 +65,12 @@ Verify permissions, selected SIM, SMS dispatch, network-loss acknowledgement, pr
 restart, expiry, revocation and Android/carrier behavior on the physical handset with
 a controlled recipient. The build and simulated queue test do not prove SMS receipt.
 Do not enable commercial OTP until this and production Auth/hook configuration pass.
+
+Generate a new device token and payload key locally with:
+
+    node scripts/generate-sms-gateway-secrets.mjs
+
+The command creates `.env.sms-gateway.local` with owner-only permissions and refuses
+to overwrite an existing file. It never prints credentials and leaves activation off.
+Move values to the deployment secret manager and configure the owned Android device
+through a secure handoff; do not paste keys into issues, PRs, logs or public chat.
