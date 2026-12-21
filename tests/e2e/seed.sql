@@ -26,3 +26,12 @@ SELECT public.admin_stage_catalog(
   'e2e-audit.csv'
 )->>'batch_id' AS audit_batch_id \gset
 SELECT public.admin_commit_catalog(:'audit_batch_id'::uuid);
+
+-- Ninety synthetic parts exercise global filtering beyond the old sixty-row limit.
+INSERT INTO public.catalog_parts(id,category_id,oem_number,name_ar,name_en)
+SELECT ('a3000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,
+ '92000000-0000-4000-8000-000000000001','GLOBAL-E2E-'||n,'بحث شامل E2E '||lpad(n::text,3,'0'),'Global E2E '||n
+FROM generate_series(1,90) n;
+INSERT INTO public.seller_offers(id,seller_id,part_id,price_yer,stock_qty)
+SELECT ('a5000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'94000000-0000-4000-8000-000000000001',
+ ('a3000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n*100,5 FROM generate_series(1,90) n;

@@ -760,6 +760,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      search_catalog_page: { Args: { _filters?: Json }; Returns: Json };
       admin_commit_catalog: { Args: { _id: string }; Returns: Json }
       admin_search_gap_summary: { Args: never; Returns: Json }
       admin_stage_catalog: {
