@@ -83,7 +83,7 @@ try {
   report.push("PASS private seller metrics, threshold and weekly hours persist after reload");
   await sellerPage.getByRole("button", { name: "إغلاق الإعدادات", exact: true }).click();
   await sellerPage.getByRole("button", { name: "تأكيد التوفر" }).click();
-  await sellerPage.getByText("محجوز").waitFor({ timeout: 15000 });
+  await sellerPage.getByText("محجوز", { exact: true }).waitFor({ timeout: 15000 });
   await sellerPage.getByRole("button", { name: "عرض سجل الطلب" }).click();
   await sellerPage.getByText("وافق التاجر وحجز الكمية").waitFor({ timeout: 10000 });
   report.push("PASS verified seller can read the request audit history");
