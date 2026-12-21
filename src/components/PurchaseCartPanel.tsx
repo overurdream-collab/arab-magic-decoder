@@ -1,58 +1,161 @@
 import { useRef, useState } from "react";
-import { cartTotal, putCartLine, removeCartLine, type CartLine } from "../lib/purchase-cart";
-import { submitPurchaseCart } from "../lib/purchase-cart-submit";
+import { Link } from "@tanstack/react-router";
+import {
+  cartTotal,
+  putCartLine,
+  removeCartLine,
+  batchArguments,
+  type CartLine,
+} from "../lib/purchase-cart";
+import {
+  confirmationArguments,
+  validateQuote,
+  validateReceipt,
+  type CheckoutQuote,
+} from "@/lib/checkout";
+import { supabase } from "@/integrations/supabase/client";
+import { AuthBox, useSession } from "./AuthBox";
+import { AddressBook } from "./AddressBook";
+import { DeliveryAddress } from "./DeliveryAddress";
+import { fmtYER } from "@/lib/catalog";
 
 type Props = {
   lines: CartLine[];
   onChange: (lines: CartLine[]) => void;
-  rpc: Parameters<typeof submitPurchaseCart>[1];
   onSubmitted: (ids: string[]) => void;
   onBusyChange?: (busy: boolean) => void;
 };
 
-export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted, onBusyChange }: Props) {
+export function PurchaseCartPanel(props: Props) {
+  const { session, ready } = useSession();
+  return (
+    <section
+      dir="rtl"
+      aria-label="سلة القطع"
+      className="mt-8 space-y-4 rounded-2xl border bg-card p-5"
+    >
+      <h2 className="text-xl font-bold">سلة القطع</h2>
+      {!ready ? (
+        <p>جارٍ التحميل…</p>
+      ) : session ? (
+        <Checkout key={session.user.id} {...props} userId={session.user.id} />
+      ) : (
+        <AuthBox title="سجّل الدخول لإتمام طلب السلة" redirectPath="/orders" />
+      )}
+    </section>
+  );
+}
+
+function Checkout({
+  lines,
+  onChange,
+  onSubmitted,
+  onBusyChange,
+  userId,
+}: Props & { userId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
   const [uncertain, setUncertain] = useState(false);
-  const [reviewedLines, setReviewedLines] = useState<CartLine[] | null>(null);
-  const confirmed = reviewedLines === lines;
-  async function submit() {
-    if (lock.current || !lines.length || uncertain || !confirmed) return;
+  const [addressId, setAddressId] = useState("");
+  const [review, setReview] = useState<{
+    lines: CartLine[];
+    quote: CheckoutQuote;
+    token: string;
+  } | null>(null);
+  const confirmed = review?.lines === lines && review.quote.address.id === addressId;
+  const frozen = busy || uncertain;
+  function selectAddress(id: string) {
+    setAddressId(id);
+    setReview(null);
+    setError("");
+  }
+  async function reviewCart() {
+    if (lock.current || !lines.length || !addressId || uncertain) return;
     lock.current = true;
     setBusy(true);
     onBusyChange?.(true);
     setError("");
-    let ids: string[];
+    setReview(null);
     try {
-      ids = await submitPurchaseCart(lines, rpc);
+      const { data, error } = await supabase.rpc("quote_purchase_checkout", {
+        ...batchArguments(lines),
+        _address_id: addressId,
+      });
+      if (error) throw error;
+      setReview({
+        lines,
+        quote: validateQuote(data, lines, addressId),
+        token: crypto.randomUUID(),
+      });
     } catch {
-      setError("تعذر تأكيد الطلب. راجع طلباتك قبل إعادة المحاولة لتجنب التكرار.");
-      setUncertain(true);
-      setReviewedLines(null);
-      return;
+      setError("تعذرت مراجعة السعر والتوفر. تحقق من العنوان والعروض ثم أعد المراجعة.");
     } finally {
       lock.current = false;
       setBusy(false);
       onBusyChange?.(false);
     }
-    setReviewedLines(null);
-    onChange([]);
-    onSubmitted(ids);
+  }
+  async function submit() {
+    if (lock.current || !review || !confirmed) return;
+    lock.current = true;
+    setBusy(true);
+    onBusyChange?.(true);
+    setError("");
+    let ids: string[] | null = null;
+    let indeterminate = false;
+    try {
+      const { data, error } = await supabase.rpc(
+        "submit_purchase_checkout",
+        confirmationArguments(review.quote, review.token),
+      );
+      if (error) {
+        // PostgreSQL rejects the complete transaction; network failures may have committed.
+        if (error.code && /^[0-9A-Z]{5}$/.test(error.code)) {
+          setUncertain(false);
+          setReview(null);
+          setError(
+            "لم يُرسل الطلب: قد تغير السعر أو العنوان أو التوفر، أو لديك طلب مفتوح للعرض نفسه. راجع طلباتك وأعد المراجعة.",
+          );
+          return;
+        }
+        throw error;
+      }
+      ids = validateReceipt(data, review.quote);
+    } catch {
+      setError(
+        "تعذر التحقق من نتيجة الإرسال. يمكنك إعادة المحاولة بأمان بنفس التأكيد أو مراجعة طلباتك.",
+      );
+      setUncertain(true);
+      indeterminate = true;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      onBusyChange?.(indeterminate);
+    }
+    if (ids) {
+      setReview(null);
+      setUncertain(false);
+      onChange([]);
+      onSubmitted(ids);
+    }
   }
   return (
-    <section dir="rtl" aria-label="سلة القطع">
-      <h2>سلة القطع</h2>
+    <>
       {!lines.length && <p>السلة فارغة</p>}
-      <fieldset disabled={busy || uncertain}>
+      <fieldset disabled={frozen} className="space-y-3">
         {lines.map((line) => (
-          <div key={line.offerId}>
-            <strong>{line.name}</strong>
+          <div
+            key={line.offerId}
+            className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+          >
+            <strong className="flex-1">{line.name}</strong>
             <label>
-              الكمية
+              الكمية{" "}
               <select
                 value={line.quantity}
                 onChange={(event) => {
+                  setReview(null);
                   onChange(putCartLine(lines, { ...line, quantity: Number(event.target.value) }));
                 }}
               >
@@ -63,46 +166,81 @@ export function PurchaseCartPanel({ lines, onChange, rpc, onSubmitted, onBusyCha
                 ))}
               </select>
             </label>
-            <span>{(line.price * line.quantity).toLocaleString("ar")}</span>
-            <button type="button" onClick={() => onChange(removeCartLine(lines, line.offerId))}>
+            <span>{fmtYER(line.price * line.quantity)}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setReview(null);
+                onChange(removeCartLine(lines, line.offerId));
+              }}
+            >
               حذف {line.name}
             </button>
           </div>
         ))}
       </fieldset>
-      <p>الإجمالي التقديري: {cartTotal(lines).toLocaleString("ar")}</p>
-      <p>السعر النهائي والتوفر يخضعان لتأكيد الخادم.</p>
-      {error && <p role="alert">{error}</p>}
-      {uncertain && (
-        <button
-          type="button"
-          onClick={() => {
-            setUncertain(false);
-            setError("");
-          }}
-        >
-          راجعت طلباتي وأريد إعادة المحاولة
-        </button>
+      <p>الإجمالي التقديري: {fmtYER(cartTotal(lines))}</p>
+      <AddressBook
+        userId={userId}
+        selectedId={addressId}
+        onSelect={selectAddress}
+        disabled={frozen}
+      />
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}{" "}
+          <Link to="/orders" className="underline">
+            عرض طلباتي
+          </Link>
+        </p>
       )}
-      {confirmed && !uncertain ? (
-        <div role="group" aria-label="تأكيد طلبات التوفر">
-          <p>راجع الكميات والإجمالي أعلاه. هذا طلب توفر وليس دفعاً إلكترونياً.</p>
-          <button type="button" disabled={busy} onClick={() => setReviewedLines(null)}>
-            رجوع للتعديل
-          </button>
-          <button type="button" disabled={busy || !lines.length} onClick={() => void submit()}>
-            {busy ? "جارٍ الإرسال" : "تأكيد إرسال طلبات التوفر"}
-          </button>
+      {confirmed && review ? (
+        <div
+          role="group"
+          aria-label="تأكيد طلبات التوفر"
+          className="space-y-3 rounded-xl border p-4"
+        >
+          <h3 className="font-bold">ملخص الطلب من الخادم</h3>
+          {review.quote.lines.map((line) => (
+            <p key={line.offerId}>
+              {line.name} — {line.seller} · {line.quantity} × {fmtYER(line.price)} ={" "}
+              {fmtYER(line.quantity * line.price)}
+            </p>
+          ))}
+          <DeliveryAddress address={review.quote.address} />
+          <p className="font-bold">إجمالي القطع: {fmtYER(review.quote.subtotal)}</p>
+          <p className="text-sm text-muted-foreground">
+            رسوم التوصيل لم تُحدد بعد ولا تدخل في إجمالي القطع. هذا طلب توفر؛ تُحجز الكمية عند
+            موافقة التاجر، ولا يتم تحصيل أي مبلغ هنا.
+          </p>
+          <div className="flex gap-3">
+            <button type="button" disabled={frozen} onClick={() => setReview(null)}>
+              رجوع للتعديل
+            </button>
+            <button
+              type="button"
+              className="rounded-lg bg-primary px-4 py-2 font-bold text-primary-foreground disabled:opacity-50"
+              disabled={busy}
+              onClick={() => void submit()}
+            >
+              {busy
+                ? "جارٍ الإرسال"
+                : uncertain
+                  ? "إعادة محاولة التأكيد بأمان"
+                  : "تأكيد إرسال طلبات التوفر"}
+            </button>
+          </div>
         </div>
       ) : (
         <button
           type="button"
-          disabled={busy || uncertain || !lines.length}
-          onClick={() => setReviewedLines(lines)}
+          className="rounded-lg bg-primary px-4 py-2 font-bold text-primary-foreground disabled:opacity-50"
+          disabled={frozen || !lines.length || !addressId}
+          onClick={() => void reviewCart()}
         >
-          مراجعة الطلب قبل الإرسال
+          {busy ? "جارٍ مراجعة السعر والتوفر…" : "مراجعة الطلب قبل الإرسال"}
         </button>
       )}
-    </section>
+    </>
   );
 }
