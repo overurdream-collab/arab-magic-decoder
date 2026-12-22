@@ -3,15 +3,19 @@ import { EncryptJWT, jwtDecrypt } from "jose";
 import { Webhook } from "standardwebhooks";
 import { z } from "zod";
 
-const hookSchema = z.object({
-  user: z.object({
-    phone: z
-      .string()
-      .regex(/^\+?[1-9][0-9]{7,14}$/)
-      .transform((value) => (value.startsWith("+") ? value : `+${value}`)),
-  }),
-  sms: z.object({ otp: z.string().regex(/^[0-9]{6}$/) }),
-});
+const destinationSchema = z
+  .string()
+  .regex(/^\+?[1-9][0-9]{7,14}$/)
+  .transform((value) => (value.startsWith("+") ? value : `+${value}`));
+// Newer Auth hooks provide the intended destination in sms.phone, including
+// phone changes. Legacy hook payloads provide only user.phone.
+const hookSchema = z
+  .object({
+    user: z.object({ phone: z.string().nullish() }),
+    sms: z.object({ otp: z.string().regex(/^[0-9]{6}$/), phone: z.string().nullish() }),
+  })
+  .transform((value) => ({ phone: value.sms.phone ?? value.user.phone, otp: value.sms.otp }))
+  .pipe(z.object({ phone: destinationSchema, otp: z.string().regex(/^[0-9]{6}$/) }));
 const envelopeSchema = z.object({
   phone: z.string().regex(/^\+[1-9][0-9]{7,14}$/),
   message: z.string().min(1).max(160),
@@ -150,8 +154,8 @@ export function createGatewayHandlers(deps: {
         const expiresAt = Math.floor(Date.now() / 1000) + 120;
         const ciphertext = await sealSms(
           {
-            phone: parsed.data.user.phone,
-            message: `رمز التحقق في قِطَع: ${parsed.data.sms.otp}. لا تشاركه مع أحد.`,
+            phone: parsed.data.phone,
+            message: `رمز التحقق في قِطَع: ${parsed.data.otp}. لا تشاركه مع أحد.`,
           },
           cfg.key,
           expiresAt,

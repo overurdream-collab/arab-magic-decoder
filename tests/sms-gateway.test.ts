@@ -57,6 +57,33 @@ test("signed Auth hook enqueues an encrypted transient envelope, never generates
   assert.equal((await handlers.hook(request("/api/auth/send-sms", body))).status, 401);
   assert.equal(queued, 1);
 });
+test("honors the Auth hook destination when adding or changing a phone", async () => {
+  let stored;
+  const store: GatewayStore = {
+    enqueue: async (_id, value) => {
+      stored = value;
+    },
+    claim: async () => null,
+    ack: async () => {},
+  };
+  const handlers = createGatewayHandlers({ env: () => env, store: async () => store });
+  const body = { user: { phone: "" }, sms: { phone: "967777123457", otp: "123456" } };
+  const now = new Date();
+  const result = await handlers.hook(
+    request("/api/auth/send-sms", body, {
+      "webhook-id": "phone-target-event",
+      "webhook-timestamp": String(Math.floor(now.getTime() / 1000)),
+      "webhook-signature": new Webhook(hookSecret).sign(
+        "phone-target-event",
+        now,
+        JSON.stringify(body),
+      ),
+    }),
+  );
+  assert.equal(result.status, 200);
+  assert.equal((await openSms(stored!, key)).phone, "+967777123457");
+});
+
 test("device authorization and encrypted-envelope expiry fail closed without disclosing content", async () => {
   let claims = 0;
   let failures = 0;
