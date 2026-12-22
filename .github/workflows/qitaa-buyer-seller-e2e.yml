@@ -35,6 +35,12 @@ jobs:
           version: 3.1.0
       - name: Start isolated local Supabase
         run: |
+          printf '\n' >> supabase/config.toml
+          cat >> supabase/config.toml <<'CONFIG'
+          [auth]
+          site_url = "http://127.0.0.1:4173"
+          additional_redirect_urls = ["http://127.0.0.1:4173/account?recovery=1"]
+          CONFIG
           supabase start --exclude mailpit
           supabase db reset
           supabase status -o env > /tmp/supabase.env
@@ -85,6 +91,17 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node tests/e2e/garage.mjs
+      - name: Run account and real recovery-token journey on local Auth
+        run: |
+          source /tmp/supabase.env
+          export LOCAL_SUPABASE_URL="$API_URL"
+          export LOCAL_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export LOCAL_SUPABASE_ANON_KEY="$ANON_KEY"
+          BASE_URL=http://127.0.0.1:4173 node tests/e2e/account.mjs
+      - name: Run global catalog search browser journey
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node tests/e2e/catalog.mjs
       - name: Verify final database state and stock restoration
         run: |
           source /tmp/supabase.env

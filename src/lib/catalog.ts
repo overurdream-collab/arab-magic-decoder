@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 
 export const fmtYER = (n: number) => `${Math.round(n).toLocaleString("ar-YE")} ر.ي`;
@@ -32,36 +33,23 @@ export type SearchArgs = {
   year?: number | undefined;
 };
 
-export async function searchParts(a: SearchArgs) {
-  let partIds: string[] | null = null;
-  if (a.model) {
-    let f = supabase.from("part_fitments").select("part_id").eq("model_id", a.model);
-    if (a.year) f = f.lte("year_from", a.year).gte("year_to", a.year);
-    const { data, error } = await f;
-    if (error) throw error;
-    partIds = [...new Set(data.map((d) => d.part_id))];
-    if (!partIds.length) return [];
-  }
-  let q = supabase
-    .from("catalog_parts")
-    .select(
-      "id,oem_number,name_ar,name_en,is_featured,category_id,categories(name_ar,icon),seller_offers(price_yer,condition,quality_grade,is_active,sellers(city,name,is_verified))",
-    );
-  if (partIds) q = q.in("id", partIds);
-  if (a.category) q = q.eq("category_id", a.category);
-  if (a.q) {
-    const s = a.q.replace(/[%,()]/g, " ").trim();
-    q = q.or(`name_ar.ilike.%${s}%,name_en.ilike.%${s}%,oem_number.ilike.%${s}%`);
-  }
-  const { data, error } = await q.limit(60);
+export type CatalogFilters = SearchArgs & {
+  condition?: string | undefined;
+  quality?: string | undefined;
+  city?: string | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+  sort?: string | undefined;
+  page?: number | undefined;
+  pageSize?: number | undefined;
+};
+export async function searchCatalogPage(filters: CatalogFilters) {
+  const { data, error } = await supabase.rpc("search_catalog_page", { _filters: filters });
   if (error) throw error;
-  // Defense in depth: an unverified shop must not appear in public price comparisons.
-  return data.map((part) => ({
-    ...part,
-    seller_offers: part.seller_offers.filter(
-      (offer) => offer.is_active && offer.sellers?.is_verified,
-    ),
-  }));
+  return catalogPageSchema.parse(data);
+}
+export async function searchParts(filters: SearchArgs) {
+  return (await searchCatalogPage({ ...filters, pageSize: 60 })).items;
 }
 
 export async function fetchPart(id: string) {
@@ -81,3 +69,31 @@ export async function fetchPart(id: string) {
     ),
   };
 }
+
+const catalogPageSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name_ar: z.string(),
+      name_en: z.string(),
+      oem_number: z.string(),
+      image_url: z.string().nullable(),
+      is_featured: z.boolean(),
+      categories: z.object({ name_ar: z.string(), icon: z.string().nullable() }).nullable(),
+      seller_offers: z.array(
+        z.object({
+          price_yer: z.number(),
+          condition: z.string(),
+          quality_grade: z.string(),
+          is_active: z.boolean(),
+          stock_qty: z.number(),
+          sellers: z.object({ city: z.string(), name: z.string() }),
+        }),
+      ),
+    }),
+  ),
+  total: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  cities: z.array(z.string()),
+});

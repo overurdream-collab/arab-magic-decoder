@@ -43,8 +43,49 @@ try {
   console.log("PART_PAGE_TEXT", (await buyerPage.locator("body").innerText()).slice(0, 5000));
   console.log("BROWSER_DIAGNOSTICS", diagnostics.join("\\n"));
   await buyerPage.getByRole("button", { name: "أضف إلى السلة" }).click();
+  await buyerPage.getByRole("button", { name: "إضافة عنوان", exact: true }).click();
+  await buyerPage.getByLabel("اسم العنوان", { exact: true }).fill("المنزل التجريبي");
+  await buyerPage.getByLabel("اسم المستلم", { exact: true }).fill("عميل الاختبار");
+  await buyerPage.getByLabel("رقم التواصل", { exact: true }).fill("777123456");
+  await buyerPage.getByLabel("مدينة التسليم", { exact: true }).fill("صنعاء");
+  await buyerPage
+    .getByLabel("الحي والشارع وأقرب معلم", { exact: true })
+    .fill("شارع الاختبار قرب المدرسة");
+  await buyerPage.getByRole("button", { name: "حفظ العنوان", exact: true }).click();
   await buyerPage.getByRole("button", { name: "مراجعة الطلب قبل الإرسال" }).click();
+  await buyerPage.getByRole("heading", { name: "ملخص الطلب من الخادم" }).waitFor();
+  // Lose the first response AFTER the server committed, then retry the same token.
+  let submissions = 0;
+  let firstReceipt;
+  await buyerPage.route("**/rest/v1/rpc/submit_purchase_checkout", async (route) => {
+    submissions++;
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    const receipt = await response.json();
+    if (submissions === 1) {
+      firstReceipt = receipt;
+      await route.abort("failed");
+    } else {
+      assert.deepEqual(
+        receipt,
+        firstReceipt,
+        "retry must replay the same checkout, not duplicate requests",
+      );
+      await route.fulfill({ response });
+    }
+  });
   await buyerPage.getByRole("button", { name: "تأكيد إرسال طلبات التوفر" }).click();
+  await buyerPage.getByRole("button", { name: "إعادة محاولة التأكيد بأمان" }).waitFor();
+  assert.equal(await buyerPage.getByRole("button", { name: "رجوع للتعديل" }).isDisabled(), true);
+  await buyerPage.getByRole("button", { name: "إعادة محاولة التأكيد بأمان" }).click();
+  await buyerPage.waitForURL("**/orders");
+  assert.equal(submissions, 2);
+  report.push("PASS addressed checkout survives lost response without duplicate requests");
+  await buyerPage
+    .getByRole("article")
+    .getByLabel("عنوان التسليم")
+    .getByText("شارع الاختبار قرب المدرسة", { exact: false })
+    .waitFor();
   await buyerPage.waitForTimeout(1500);
   console.log("AFTER_REQUEST_URL", buyerPage.url());
   console.log("AFTER_REQUEST_TEXT", (await buyerPage.locator("body").innerText()).slice(0, 4000));
@@ -82,6 +123,10 @@ try {
   assert.equal(await sellerPage.getByLabel("مغلق الأحد", { exact: true }).isChecked(), false);
   report.push("PASS private seller metrics, threshold and weekly hours persist after reload");
   await sellerPage.getByRole("button", { name: "إغلاق الإعدادات", exact: true }).click();
+  await sellerPage
+    .getByLabel("عنوان التسليم")
+    .getByText("شارع الاختبار قرب المدرسة", { exact: false })
+    .waitFor();
   await sellerPage.getByRole("button", { name: "تأكيد التوفر" }).click();
   await sellerPage.getByText("محجوز", { exact: true }).waitFor({ timeout: 15000 });
   await sellerPage.getByRole("button", { name: "عرض سجل الطلب" }).click();
@@ -105,6 +150,10 @@ try {
   );
   await adminPage.getByRole("button", { name: "الطلبات", exact: true }).click();
   await adminPage.getByText("طلبات توفر القطع").waitFor({ timeout: 15000 });
+  await adminPage
+    .getByLabel("عنوان التسليم")
+    .getByText("شارع الاختبار قرب المدرسة", { exact: false })
+    .waitFor();
   await adminPage.getByText("أُلغي الطلب").waitFor({ timeout: 15000 });
   await adminPage.getByRole("button", { name: "عرض سجل الطلب" }).click();
   await adminPage.getByText("ألغى المشتري الطلب").waitFor({ timeout: 10000 });

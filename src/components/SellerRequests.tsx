@@ -1,3 +1,5 @@
+import { DeliveryAddress } from "@/components/DeliveryAddress";
+import type { DeliveryAddress as Address } from "@/lib/checkout";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,6 +8,8 @@ import { PurchaseRequestHistory } from "@/components/PurchaseRequestHistory";
 
 type Request = {
   id: string;
+  address_snapshot?: Address | null;
+  checkout_id?: string | null;
   qty: number;
   price_yer: number;
   status: string;
@@ -119,6 +123,7 @@ export function SellerRequests({ sellerId }: { sellerId: string }) {
               تم التجهيز/التسليم
             </button>
           )}
+          <DeliveryAddress address={request.address_snapshot} />
           <PurchaseRequestHistory requestId={request.id} />
         </div>
       ))}
