@@ -760,6 +760,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      search_catalog_page: { Args: { _filters?: Json }; Returns: Json };
       list_my_addresses: { Args: Record<PropertyKey, never>; Returns: Json };
       save_customer_address: { Args: { _address: Json; _id?: string }; Returns: string };
       delete_customer_address: { Args: { _id: string }; Returns: boolean };

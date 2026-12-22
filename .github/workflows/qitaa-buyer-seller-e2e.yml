@@ -98,6 +98,10 @@ jobs:
           export LOCAL_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
           export LOCAL_SUPABASE_ANON_KEY="$ANON_KEY"
           BASE_URL=http://127.0.0.1:4173 node tests/e2e/account.mjs
+      - name: Run global catalog search browser journey
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node tests/e2e/catalog.mjs
       - name: Verify final database state and stock restoration
         run: |
           source /tmp/supabase.env

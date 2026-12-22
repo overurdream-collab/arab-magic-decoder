@@ -67,3 +67,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/purchase_request_batch.sql
       - name: Assert addressed checkout pricing, idempotency and isolation
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/addressed_checkout.sql
+      - name: Assert global catalog filters and page ordering
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/catalog_search.sql
