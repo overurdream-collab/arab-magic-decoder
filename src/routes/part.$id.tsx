@@ -3,7 +3,6 @@ import { useState } from "react";
 import { usePurchaseCart } from "./__root";
 import { PurchaseCartPanel } from "@/components/PurchaseCartPanel";
 import { putCartLine } from "@/lib/purchase-cart";
-import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, MapPin, Package, Star, Truck } from "lucide-react";
 import { CONDITION, QUALITY, fetchPart, fmtYER } from "@/lib/catalog";
@@ -28,11 +27,6 @@ function PartPage() {
   const [requestMessage, setRequestMessage] = useState("");
   const [cartBusy, setCartBusy] = useState(false);
 
-  async function submitBatch(args: { _offers: string[]; _quantities: number[] }) {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw new Error("Authentication required");
-    return supabase.rpc("create_purchase_request_batch", args);
-  }
   const {
     data: p,
     isLoading,
@@ -251,7 +245,6 @@ function PartPage() {
       <PurchaseCartPanel
         lines={cart}
         onChange={setCart}
-        rpc={submitBatch}
         onBusyChange={setCartBusy}
         onSubmitted={() => {
           void navigate({ to: "/orders" });

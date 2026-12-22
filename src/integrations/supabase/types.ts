@@ -761,6 +761,17 @@ export type Database = {
     }
     Functions: {
       search_catalog_page: { Args: { _filters?: Json }; Returns: Json };
+      list_my_addresses: { Args: Record<PropertyKey, never>; Returns: Json };
+      save_customer_address: { Args: { _address: Json; _id?: string }; Returns: string };
+      delete_customer_address: { Args: { _id: string }; Returns: boolean };
+      quote_purchase_checkout: {
+        Args: { _offers: string[]; _quantities: number[]; _address_id: string };
+        Returns: Json;
+      };
+      submit_purchase_checkout: {
+        Args: { _offers: string[]; _quantities: number[]; _address_id: string; _prices: number[]; _expected_address: Json; _submission_id: string };
+        Returns: Json;
+      };
       admin_commit_catalog: { Args: { _id: string }; Returns: Json }
       admin_search_gap_summary: { Args: never; Returns: Json }
       admin_stage_catalog: {

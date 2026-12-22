@@ -191,3 +191,8 @@ Status legend: **Existing** = supported by existing code/database structure, not
 - Admin audit timelines display actor IDs/system attribution. E2E verifies this for seller application and catalog import event histories.
 - All five checks passed on the tested PR head: CI `43688980871`, DB Security `43688980886`, Vehicle Preview `43688980937`, HTTP Smoke `43688980904`, Browser E2E `43688980867`.
 - No production changes. Real administrator UAT and production migration/RLS parity remain unverified; broader release blockers are unchanged.
+
+## C05 integration evidence — 2026-12-22
+- PR #139 merged: https://github.com/overurdream-collab/arab-magic-decoder/commit/e3afd20f0c83b1802a2341bd8494d4fe6da43be6
+- Post-merge browser E2E: https://github.com/overurdream-collab/arab-magic-decoder/actions/runs/50895336844 ; DB security: https://github.com/overurdream-collab/arab-magic-decoder/actions/runs/50895336833 . Automated evidence only; production schema and UAT remain open.
+- C02 PR #141 integrates server-side filtering and pagination with C05; acceptance pending fresh CI on the integrated head. Image/voice search remain open.

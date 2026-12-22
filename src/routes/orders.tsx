@@ -1,3 +1,6 @@
+import { AddressBook } from "@/components/AddressBook";
+import { DeliveryAddress } from "@/components/DeliveryAddress";
+import type { DeliveryAddress as Address } from "@/lib/checkout";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +16,8 @@ export const Route = createFileRoute("/orders")({
 
 type Request = {
   id: string;
+  address_snapshot?: Address | null;
+  checkout_id?: string | null;
   qty: number;
   price_yer: number;
   status: string;
@@ -40,7 +45,10 @@ function MyOrders() {
         يخضع لتأكيد التاجر. لا توجد بوابة مدفوعات مفعلة.
       </p>
       {session ? (
-        <RequestList userId={session.user.id} />
+        <>
+          <AddressBook key={session.user.id} userId={session.user.id} />
+          <RequestList userId={session.user.id} />
+        </>
       ) : (
         <AuthBox title="سجّل الدخول لمتابعة طلباتك" redirectPath="/orders" />
       )}
@@ -104,6 +112,7 @@ function RequestList({ userId }: { userId: string }) {
           <p className="text-xs text-muted-foreground">
             {new Date(req.created_at).toLocaleString("ar-YE")}
           </p>
+          <DeliveryAddress address={req.address_snapshot} />
           <PurchaseRequestHistory requestId={req.id} />
           {["requested", "accepted"].includes(req.status) && (
             <button
