@@ -3,20 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
-import { CONDITION, QUALITY, fetchCategories, searchParts } from "@/lib/catalog";
-import { PartCard, type PartRow } from "@/components/PartCard";
+import { CONDITION, QUALITY, fetchCategories, searchCatalogPage } from "@/lib/catalog";
+import { PartCard } from "@/components/PartCard";
 
 const schema = z.object({
-  q: z.string().optional(),
+  q: z.string().max(200).optional(),
   category: z.string().optional(),
   model: z.string().optional(),
   year: z.coerce.number().optional(),
   condition: z.enum(["new", "used"]).optional(),
-  quality: z.string().optional(),
-  city: z.string().optional(),
+  quality: z.enum(["oem", "first_grade", "aftermarket", "used"]).optional(),
+  city: z.string().max(100).optional(),
   minPrice: z.coerce.number().finite().nonnegative().optional(),
   maxPrice: z.coerce.number().finite().nonnegative().optional(),
   sort: z.enum(["price_asc", "price_desc"]).optional(),
+  page: z.coerce.number().int().min(1).max(10000).optional(),
 });
 
 export const Route = createFileRoute("/catalog")({
@@ -35,69 +36,24 @@ export const Route = createFileRoute("/catalog")({
   component: Catalog,
 });
 
-type Row = Omit<PartRow, "seller_offers"> & {
-  seller_offers: (PartRow["seller_offers"][number] & {
-    quality_grade: string;
-    sellers: { city: string } | null;
-  })[];
-};
-
 function Catalog() {
   const s = Route.useSearch();
   const nav = useNavigate({ from: "/catalog" });
-  const set = (k: string, v?: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined }) });
+  const set = (k: string, v?: string) =>
+    nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
   const { data: cats = [] } = useQuery({ queryKey: ["cats"], queryFn: fetchCategories });
-  const {
-    data = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ["search", s.q, s.category, s.model, s.year],
-    queryFn: () => searchParts(s),
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["catalog-page", s],
+    queryFn: () => searchCatalogPage(s),
   });
-  const rows = (data as unknown as Row[])
-    .map((p) => ({
-      ...p,
-      seller_offers: p.seller_offers.filter(
-        (o) =>
-          (!s.condition || o.condition === s.condition) &&
-          (!s.quality || o.quality_grade === s.quality) &&
-          (!s.city || o.sellers?.city === s.city) &&
-          (s.minPrice === undefined || Number(o.price_yer) >= s.minPrice) &&
-          (s.maxPrice === undefined || Number(o.price_yer) <= s.maxPrice),
-      ),
-    }))
-    .filter(
-      (p) =>
-        (!s.condition &&
-          !s.quality &&
-          !s.city &&
-          s.minPrice === undefined &&
-          s.maxPrice === undefined) ||
-        p.seller_offers.length,
-    );
-  if (s.sort) {
-    const price = (p: Row) =>
-      p.seller_offers.length ? Math.min(...p.seller_offers.map((o) => Number(o.price_yer))) : null;
-    rows.sort((a, b) => {
-      const x = price(a),
-        y = price(b);
-      if (x === null) return y === null ? 0 : 1;
-      if (y === null) return -1;
-      return s.sort === "price_asc" ? x - y : y - x;
-    });
-  }
-  const cities = [
-    ...new Set(
-      (data as unknown as Row[]).flatMap(
-        (p) => p.seller_offers.map((o) => o.sellers?.city).filter(Boolean) as string[],
-      ),
-    ),
-  ];
+  const rows = data?.items ?? [];
+  const cities = data?.cities ?? [];
+  const invalidPrices =
+    s.minPrice !== undefined && s.maxPrice !== undefined && s.minPrice > s.maxPrice;
   const logged = useRef("");
   useEffect(() => {
-    if (isLoading || isError || rows.length !== 0 || !s.q?.trim()) return;
+    if (s.page && s.page > 1) return;
+    if (isLoading || isError || (data?.total ?? 0) !== 0 || !s.q?.trim()) return;
     const key = JSON.stringify([
       s.q,
       s.category,
@@ -115,7 +71,8 @@ function Catalog() {
   }, [
     isLoading,
     isError,
-    rows.length,
+    s.page,
+    data?.total,
     s.q,
     s.category,
     s.model,
@@ -152,6 +109,7 @@ function Catalog() {
                 ...p,
                 minPrice: min === "" ? undefined : Number(min),
                 maxPrice: max === "" ? undefined : Number(max),
+                page: undefined,
               }),
             });
           }}
@@ -193,7 +151,7 @@ function Catalog() {
           </select>
         </label>
         <p className="text-xs text-muted-foreground">
-          الفلاتر والترتيب ضمن نتائج البحث المحملة (حتى 60 قطعة).
+          تطبق الفلاتر والترتيب على الكتالوج بالكامل قبل تقسيم النتائج إلى صفحات.
         </p>
         <button
           type="button"
@@ -253,13 +211,16 @@ function Catalog() {
       </aside>
       <section>
         <h1 className="mb-1 text-2xl font-black">النتائج</h1>
+        {data && <p className="mb-3 text-sm text-muted-foreground">{data.total} قطعة مطابقة</p>}
         {s.model && (
           <p className="mb-4 text-sm font-semibold text-primary">
             قائمة مرشحة حسب بيانات توافق أولية؛ أكّد الملاءمة مع التاجر
             {s.year ? ` (${s.year})` : ""}
           </p>
         )}
-        {isLoading ? (
+        {invalidPrices ? (
+          <p role="alert">السعر الأدنى يجب ألا يتجاوز السعر الأعلى.</p>
+        ) : isLoading ? (
           <p className="text-muted-foreground">جارٍ التحميل…</p>
         ) : isError ? (
           <div role="alert" className="space-y-3 rounded-lg border bg-card p-4">
@@ -270,7 +231,7 @@ function Catalog() {
           </div>
         ) : rows.length === 0 ? (
           <div className="space-y-2">
-            <p className="text-muted-foreground">لا توجد قطع مطابقة ضمن النتائج المحملة.</p>
+            <p className="text-muted-foreground">لا توجد قطع مطابقة لهذه الفلاتر.</p>
             <p className="text-sm text-muted-foreground">
               جرّب تعديل عبارة البحث أو إعادة ضبط الفلاتر.
             </p>
@@ -281,6 +242,27 @@ function Catalog() {
               <PartCard key={p.id} p={p} />
             ))}
           </div>
+        )}
+        {data && data.total > data.pageSize && (
+          <nav aria-label="صفحات نتائج البحث" className="mt-6 flex items-center gap-4">
+            <button
+              className="rounded-lg border px-3 py-2 disabled:opacity-50"
+              disabled={data.page <= 1 || isLoading}
+              onClick={() => void nav({ search: (p) => ({ ...p, page: data.page - 1 }) })}
+            >
+              الصفحة السابقة
+            </button>
+            <span>
+              صفحة {data.page} من {Math.ceil(data.total / data.pageSize)}
+            </span>
+            <button
+              className="rounded-lg border px-3 py-2 disabled:opacity-50"
+              disabled={data.page * data.pageSize >= data.total || isLoading}
+              onClick={() => void nav({ search: (p) => ({ ...p, page: data.page + 1 }) })}
+            >
+              الصفحة التالية
+            </button>
+          </nav>
         )}
       </section>
     </main>
