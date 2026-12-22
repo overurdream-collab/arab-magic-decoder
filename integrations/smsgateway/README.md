@@ -74,3 +74,13 @@ The command creates `.env.sms-gateway.local` with owner-only permissions and ref
 to overwrite an existing file. It never prints credentials and leaves activation off.
 Move values to the deployment secret manager and configure the owned Android device
 through a secure handoff; do not paste keys into issues, PRs, logs or public chat.
+
+## Local Auth test compatibility
+
+Supabase CLI 3.1 disables Phone when no built-in commercial SMS provider is set,
+even with a custom Send SMS Hook. CI uses `scripts/ci-phone-auth.py` to start the
+same native GoTrue image with the same disposable DB/JWT configuration and an
+explicitly enabled Phone + signed Hook, with an empty external SMS provider. The
+CLI-managed Auth container remains unchanged. Only the Phone test's OTP/verify
+requests are routed to this isolated instance; the application code is unchanged.
+This is CI infrastructure, not a production Auth replacement or a mocked OTP verifier.

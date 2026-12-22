@@ -50,6 +50,19 @@ try {
   assert.equal(probeAck.status, 200);
   console.log("PASS signed HTTP hook, service queue and simulated device acknowledgement");
   const page = await browser.newPage();
+  // CLI 3.1 disables Phone without a commercial provider. These two requests go
+  // to the SAME native Auth image + disposable DB/JWT config with Phone + Hook
+  // enabled explicitly by ci-phone-auth.py. Other application traffic is unchanged.
+  for (const endpoint of ["otp", "verify"]) {
+    await page.route(`**/auth/v1/${endpoint}*`, async (route) => {
+      const url = new URL(route.request().url());
+      url.hostname = "127.0.0.1";
+      url.port = "54330";
+      url.pathname = `/${endpoint}`;
+      const response = await route.fetch({ url: url.toString() });
+      await route.fulfill({ response });
+    });
+  }
   await page.goto(`${base}/account`);
   await page.getByRole("button", { name: "الدخول برقم الهاتف", exact: true }).click();
   await page.getByLabel("رقم الهاتف مع رمز الدولة", { exact: true }).fill("+967777000099");

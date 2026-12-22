@@ -61,7 +61,7 @@ jobs:
           supabase start --exclude mailpit
           supabase db reset
           AUTH_CONTAINER=$(docker ps --filter 'name=supabase_auth_' --format '{{.ID}}' | head -n 1)
-          docker inspect "$AUTH_CONTAINER" --format '{{json .Config.Env}}' | python3 -c 'import json,sys; env=dict(value.split("=",1) for value in json.load(sys.stdin)); keys=["GOTRUE_EXTERNAL_PHONE_ENABLED","GOTRUE_HOOK_SEND_SMS_ENABLED"]; assert all(env.get(key)=="true" for key in keys), "Local phone provider or SMS hook is not active"; print("PASS local phone provider and signed SMS hook are active")'
+          python3 scripts/ci-phone-auth.py "$AUTH_CONTAINER"
           supabase status -o env > /tmp/supabase.env
           cat /tmp/supabase.env | sed -E 's/(KEY|TOKEN)=.*/\1=[REDACTED]/'
       - name: Install app and browser dependencies
