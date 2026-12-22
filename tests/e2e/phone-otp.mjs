@@ -24,6 +24,7 @@ try {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      host: "host.docker.internal:4173",
       "webhook-id": probeId,
       "webhook-timestamp": String(Math.floor(timestamp.getTime() / 1000)),
       "webhook-signature": signature,
@@ -73,8 +74,21 @@ try {
   const authResponse = await authResponsePromise;
   if (!authResponse.ok()) {
     const failure = await authResponse.json();
+    // Report only known native Auth error classes, never arbitrary response content.
+    const detail = String(failure.msg ?? failure.message ?? "");
+    const stage =
+      [
+        "Database error saving new user",
+        "Database error finding user",
+        "Hook requires authorization token",
+        "Invalid payload sent to hook",
+        "Service currently unavailable due to hook",
+        "Error generating signatures",
+        "Error unmarshaling JSON output",
+        "Unexpected status code returned from hook",
+      ].find((value) => detail.includes(value)) ?? "unclassified native Auth error";
     throw new Error(
-      `Local Auth SMS request failed: HTTP ${authResponse.status()}, code ${failure.error_code ?? failure.code ?? "unknown"}`,
+      `Local Auth SMS request failed: HTTP ${authResponse.status()}, code ${failure.error_code ?? failure.code ?? "unknown"}, stage ${stage}`,
     );
   }
   await page.getByLabel("رمز التحقق", { exact: true }).waitFor({ timeout: 20000 });

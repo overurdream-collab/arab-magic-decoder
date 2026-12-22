@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
+      # Only the disposable Docker Auth hook uses this hostname in CI.
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: host.docker.internal
       SMS_GATEWAY_ENABLED: 'true'
       SMS_GATEWAY_DEVICE_ID: qitaa-e2e-device
       SMS_GATEWAY_DEVICE_TOKEN: synthetic-qitaa-device-token-01234567890123456789
