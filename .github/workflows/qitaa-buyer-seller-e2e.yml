@@ -47,10 +47,9 @@ jobs:
           site_url = "http://127.0.0.1:4173"
           additional_redirect_urls = ["http://127.0.0.1:4173/account?recovery=1"]
           [auth.sms]
-          # CLI 3.1 runtime still maps enable_signup to GOTRUE_EXTERNAL_PHONE_ENABLED.
-          # Keep enabled for the generated config's current provider switch as well.
-          enabled = true
-          enable_signup = true
+          # The CLI-managed instance serves the existing email journeys.
+          # ci-phone-auth.py configures native hook-only Phone Auth separately.
+          enabled = false
           enable_confirmations = true
           max_frequency = "1m"
           [auth.hook.send_sms]
