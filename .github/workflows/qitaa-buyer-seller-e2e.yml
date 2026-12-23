@@ -150,5 +150,7 @@ jobs:
             /tmp/qitaa-app.log
             qitaa-e2e-failure.png
             qitaa-e2e-finance-failure.png
+            qitaa-finance-synthetic-invoice.pdf
+            qitaa-finance-synthetic-invoice.png
           if-no-files-found: warn
           retention-days: 3

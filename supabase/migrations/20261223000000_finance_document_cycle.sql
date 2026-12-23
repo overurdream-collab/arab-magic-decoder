@@ -45,9 +45,12 @@ CREATE TABLE public.finance_documents (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), document_no text NOT NULL UNIQUE,
  invoice_id uuid REFERENCES public.finance_invoices(id), seller_id uuid NOT NULL REFERENCES public.sellers(id),
  kind text NOT NULL CHECK(kind IN ('invoice','receipt','delivery_note','courier_remittance','commission_accrual','commission_settlement','credit_note','refund_voucher','commission_refund','case_request','case_rejection')),
- payload jsonb NOT NULL, external_ref text, created_by uuid NOT NULL REFERENCES auth.users(id), created_at timestamptz NOT NULL DEFAULT now()
+ payload jsonb NOT NULL, external_ref text, cash_scope text,
+ CHECK(CASE WHEN kind IN ('receipt','courier_remittance','commission_settlement','refund_voucher','commission_refund')
+ THEN external_ref IS NOT NULL AND cash_scope IS NOT NULL ELSE external_ref IS NULL AND cash_scope IS NULL END),
+ created_by uuid NOT NULL REFERENCES auth.users(id), created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE UNIQUE INDEX finance_cash_reference ON public.finance_documents(lower(external_ref))
+CREATE UNIQUE INDEX finance_cash_reference ON public.finance_documents(cash_scope,lower(external_ref))
  WHERE kind IN ('receipt','courier_remittance','commission_settlement','refund_voucher','commission_refund');
 CREATE TABLE public.finance_cases (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES public.finance_invoices(id),
@@ -143,9 +146,15 @@ BEGIN
  RETURN _result;
 END $$;
 CREATE FUNCTION public.finance_doc(_invoice uuid,_seller uuid,_kind text,_payload jsonb,_ref text DEFAULT NULL) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE result uuid; BEGIN
- INSERT INTO public.finance_documents(invoice_id,seller_id,kind,payload,external_ref,created_by,document_no)
- VALUES(_invoice,_seller,_kind,_payload||jsonb_build_object('recorded_by_name',coalesce((SELECT full_name FROM public.profiles WHERE id=auth.uid()),'مستخدم مخول')),_ref,auth.uid(),upper(_kind)||'-'||lpad(nextval('public.finance_document_number')::text,10,'0')) RETURNING id INTO result;
+DECLARE result uuid; scope text; i public.finance_invoices; BEGIN
+ IF _kind IN ('receipt','courier_remittance','commission_settlement','refund_voucher','commission_refund') THEN
+  SELECT * INTO i FROM public.finance_invoices WHERE id=_invoice;
+  scope:=CASE WHEN _kind IN ('commission_settlement','commission_refund') THEN 'platform'
+    WHEN _kind='courier_remittance' OR (i.collector_kind='courier' AND NOT i.courier_remitted) THEN 'courier:'||i.collector_id::text
+    ELSE 'seller:'||_seller::text END;
+ END IF;
+ INSERT INTO public.finance_documents(invoice_id,seller_id,kind,payload,external_ref,cash_scope,created_by,document_no)
+ VALUES(_invoice,_seller,_kind,_payload||jsonb_build_object('recorded_by_name',coalesce((SELECT full_name FROM public.profiles WHERE id=auth.uid()),'مستخدم مخول')),_ref,scope,auth.uid(),upper(_kind)||'-'||lpad(nextval('public.finance_document_number')::text,10,'0')) RETURNING id INTO result;
  RETURN result;
 END $$;
 CREATE FUNCTION public.finance_post(_doc uuid,_book text,_owner uuid,_entries jsonb) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
@@ -281,7 +290,10 @@ BEGIN
  SELECT jsonb_agg(to_jsonb(l)-'invoice_id' ORDER BY l.request_id) INTO items FROM public.finance_invoice_lines l WHERE invoice_id=inv;
  result:=public.finance_doc(inv,r.seller_id,'invoice',jsonb_build_object('issuer',snapshot,'buyer',(SELECT buyer_snapshot FROM public.finance_invoices WHERE id=inv),
   'address',r.address_snapshot,'items',items,'currency','YER','gross_minor',gross::text,'net_minor',net::text,'tax_minor',(gross-net)::text,'tax_rate_bps',_tax_rate_bps,'prices_include_tax',true));
- PERFORM public.finance_post(result,'seller',r.seller_id,public.finance_pair('buyer_receivable','pending_sales',gross));
+ PERFORM public.finance_post(result,'seller',r.seller_id,jsonb_build_array(
+  jsonb_build_object('account','buyer_receivable','debit',gross,'credit',0),
+  jsonb_build_object('account','pending_sales','debit',0,'credit',net),
+  jsonb_build_object('account','tax_payable','debit',0,'credit',gross-net)));
  RETURN public.finance_finish(_command_id,'invoice',p,result);
 END $$;
 
@@ -309,8 +321,7 @@ DECLARE i public.finance_invoices; result uuid; p jsonb:=jsonb_build_object('inv
  IF i.state<>'paid' OR EXISTS(SELECT 1 FROM public.finance_invoice_lines l JOIN public.purchase_requests r ON r.id=l.request_id WHERE l.invoice_id=i.id AND r.status<>'fulfilled')
  OR EXISTS(SELECT 1 FROM public.finance_cases WHERE invoice_id=i.id AND state='requested') THEN RAISE EXCEPTION 'delivery requires collection, seller preparation and no pending case'; END IF;
  result:=public.finance_doc(i.id,i.seller_id,'delivery_note',jsonb_build_object('proof',public.finance_text(_proof,300),'buyer_confirmed',i.buyer_id=auth.uid()));
- PERFORM public.finance_post(result,'seller',i.seller_id,public.finance_pair('pending_sales','sales',i.net_minor)||
-  CASE WHEN i.tax_minor>0 THEN public.finance_pair('pending_sales','tax_payable',i.tax_minor) ELSE '[]'::jsonb END);
+ PERFORM public.finance_post(result,'seller',i.seller_id,public.finance_pair('pending_sales','sales',i.net_minor));
  UPDATE public.finance_invoices SET state='delivered' WHERE id=i.id;
  RETURN public.finance_finish(_command_id,'delivery',p,result);
 END $$;
@@ -393,7 +404,9 @@ DECLARE i public.finance_invoices; c public.finance_cases; result uuid; line rec
  ELSE
   new_state:=CASE i.state WHEN 'issued' THEN 'void' ELSE 'refund_pending' END;
   IF i.state IN ('issued','paid') THEN
-   seller_entries:=public.finance_pair('pending_sales',CASE i.state WHEN 'issued' THEN 'buyer_receivable' ELSE 'buyer_refund_payable' END,i.gross_minor);
+   seller_entries:=jsonb_build_array(jsonb_build_object('account','pending_sales','debit',i.net_minor,'credit',0),
+    jsonb_build_object('account','tax_payable','debit',i.tax_minor,'credit',0),
+    jsonb_build_object('account',CASE i.state WHEN 'issued' THEN 'buyer_receivable' ELSE 'buyer_refund_payable' END,'debit',0,'credit',i.gross_minor));
   ELSE
    seller_entries:=jsonb_build_array(jsonb_build_object('account','sales','debit',i.net_minor,'credit',0),
     jsonb_build_object('account','tax_payable','debit',i.tax_minor,'credit',0),jsonb_build_object('account','buyer_refund_payable','debit',0,'credit',i.gross_minor));

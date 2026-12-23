@@ -48,4 +48,33 @@ SELECT pg_temp.expect_denial(format('UPDATE public.finance_documents SET externa
 SELECT pg_temp.check_true(NOT has_table_privilege('authenticated','public.finance_entries','INSERT') AND NOT has_table_privilege('service_role','public.finance_entries','INSERT'),'direct ledger posting denied to client and service role');
 SELECT pg_temp.check_true(NOT has_function_privilege('authenticated','public.finance_post(uuid,text,uuid,jsonb)','EXECUTE') AND NOT has_function_privilege('anon','public.finance_workspace()','EXECUTE'),'private posting helper and anonymous financial reads denied');
 SELECT pg_temp.check_true(NOT EXISTS(SELECT 1 FROM public.finance_journals j LEFT JOIN public.finance_entries e ON e.journal_id=j.id GROUP BY j.id HAVING count(e.id)<2 OR sum(e.debit_minor)<>sum(e.credit_minor)),'every owner book journal balances');
+
+-- Independent merchants can reuse a local receipt number; the same custodian
+-- cannot reuse one cash reference for a second posting.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+SELECT public.buyer_cancel_request(current_setting('qitaa.test.request_b')::uuid);
+SELECT public.save_customer_address('{"label":"عنوان ثان","recipient":"عميل ثان","phone":"777222333","city":"عدن","street":"شارع اصطناعي ثان","notes":""}') AS id \gset second_address_
+SELECT public.quote_purchase_checkout(ARRAY['95000000-0000-4000-8000-000000000002'::uuid],ARRAY[1],:'second_address_id') AS quote \gset second_
+SELECT public.submit_purchase_checkout(ARRAY['95000000-0000-4000-8000-000000000002'::uuid],ARRAY[1],:'second_address_id',ARRAY[2000]::numeric[],:'second_quote'::jsonb->'address',gen_random_uuid()) AS checkout \gset second_
+SELECT (:'second_checkout'::jsonb->'request_ids'->>0)::uuid AS id \gset second_request_
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000004',false);
+SELECT public.seller_respond_to_request(:'second_request_id','accept');
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+SELECT public.finance_confirm_purchase(ARRAY[:'second_request_id'::uuid],gen_random_uuid());
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000004',false);
+SELECT public.finance_issue_invoice(ARRAY[:'second_request_id'::uuid],'{"name":"مصدر ثان","address":"عنوان التاجر الثاني","registration":"SECOND-REG","tax_id":"","tax_statement":"نسبة صفر اصطناعية"}',0,'seller',NULL,gen_random_uuid()) AS doc \gset second_invoice_
+SELECT (public.finance_get_document(:'second_invoice_doc')->>'invoice_id')::uuid AS id \gset second_invoice_
+SELECT public.finance_record_collection(:'second_invoice_id',200000,'SELLER-CASH-001',gen_random_uuid());
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+SELECT public.finance_request_case(:'second_invoice_id','مرتجع اصطناعي قبل التسليم',gen_random_uuid());
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000005',false);
+RESET ROLE;
+SELECT id FROM public.finance_cases WHERE invoice_id=:'second_invoice_id' \gset second_case_
+SELECT pg_temp.check_true((SELECT count(DISTINCT cash_scope)=2 FROM public.finance_documents WHERE kind='receipt' AND external_ref='SELLER-CASH-001'),'receipt references are isolated to the cash custodian');
+SET ROLE authenticated;
+SELECT public.finance_decide_case(:'second_case_id',true,true,'تأكيد رجوع القطعة للتاجر الثاني',gen_random_uuid());
+SELECT pg_temp.expect_denial(format('SELECT public.finance_refund_buyer(%L::uuid,%L,gen_random_uuid())',:'second_invoice_id','SELLER-CASH-001'),'23505','duplicate key value violates unique constraint "finance_cash_reference"');
+SELECT pg_temp.check_true(EXISTS(SELECT 1 FROM jsonb_array_elements(public.finance_workspace()->'invoices') x WHERE x->>'id'=:'second_invoice_id' AND x->>'state'='refund_pending'),'duplicate cash reference rolls back the entire refund');
+SET CONSTRAINTS ALL IMMEDIATE;
 ROLLBACK;

@@ -389,7 +389,9 @@ function InvoiceCard({
 
 function Balances({ data }: { data: FinanceWorkspace }) {
   const [book, setBook] = useState(
-    data.is_admin ? "platform" : (data.balances[0]?.book ?? "seller"),
+    data.is_admin && data.balances.some((balance) => balance.book === "platform")
+      ? "platform"
+      : (data.balances[0]?.book ?? "seller"),
   );
   const labels: Record<string, string> = {
     platform: "دفتر المنصة",
@@ -401,7 +403,12 @@ function Balances({ data }: { data: FinanceWorkspace }) {
       <h2 className="text-xl font-bold">كشف الأرصدة من القيود المسجلة</h2>
       <label>
         الدفتر
-        <select className={input} value={book} onChange={(e) => setBook(e.target.value)}>
+        <select
+          aria-label="الدفتر"
+          className={input}
+          value={book}
+          onChange={(e) => setBook(e.target.value)}
+        >
           {Array.from(new Set(data.balances.map((b) => b.book))).map((b) => (
             <option key={b} value={b}>
               {labels[b]}
@@ -756,6 +763,7 @@ function FinanceAction({
               <label className="block">
                 جهة التحصيل
                 <select
+                  aria-label="جهة التحصيل"
                   className={input}
                   value={values.collector_kind}
                   onChange={set("collector_kind")}
@@ -769,6 +777,7 @@ function FinanceAction({
                 <label className="block">
                   المندوب المسؤول عن العهدة
                   <select
+                    aria-label="المندوب المسؤول عن العهدة"
                     className={input}
                     value={values.collector_id}
                     onChange={set("collector_id")}
@@ -791,6 +800,7 @@ function FinanceAction({
               <label className="block">
                 التاجر
                 <select
+                  aria-label="التاجر"
                   className={input}
                   value={values.seller_id}
                   onChange={set("seller_id")}
@@ -829,6 +839,7 @@ function FinanceAction({
             <label className="block">
               اتفاق العمولة المقبول
               <select
+                aria-label="اتفاق العمولة المقبول"
                 className={input}
                 value={values.terms_id}
                 onChange={set("terms_id")}

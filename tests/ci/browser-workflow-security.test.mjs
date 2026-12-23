@@ -30,6 +30,8 @@ test("browser evidence uploads exclude auth payloads and have short retention", 
     "/tmp/qitaa-app.log",
     "qitaa-e2e-failure.png",
     "qitaa-e2e-finance-failure.png",
+    "qitaa-finance-synthetic-invoice.pdf",
+    "qitaa-finance-synthetic-invoice.png",
   ]);
   assert.match(upload, /^\s*retention-days:\s*3\s*$/m);
 });

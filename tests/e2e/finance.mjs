@@ -256,6 +256,14 @@ try {
     "all separate books close after the full return",
   );
   assert.ok(returned.documents.some((d) => d.kind === "credit_note"));
+  await seller.goto(`${base}/finance/${invoice.document_id}`);
+  await seller.getByRole("heading", { name: "فاتورة التاجر", exact: true }).waitFor();
+  await seller.pdf({
+    path: "qitaa-finance-synthetic-invoice.pdf",
+    format: "A4",
+    printBackground: true,
+  });
+  await seller.screenshot({ path: "qitaa-finance-synthetic-invoice.png", fullPage: true });
   const credit = returned.documents.find((d) => d.kind === "credit_note");
   await seller.goto(`${base}/finance/${credit.id}`);
   await seller.getByRole("heading", { name: "إشعار دائن / إلغاء أو مرتجع", exact: true }).waitFor();
