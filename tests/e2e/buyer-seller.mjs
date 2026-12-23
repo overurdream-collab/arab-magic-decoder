@@ -107,12 +107,28 @@ try {
   const sellerPage = await sellerContext.newPage();
   await login(sellerPage, seller, "/seller");
   await sellerPage.getByText("طلبات العملاء").waitFor({ timeout: 15000 });
+  await sellerPage.getByRole("heading", { name: "مؤشرات المتجر", exact: true }).waitFor();
+  await sellerPage.getByRole("button", { name: "إعدادات المتجر", exact: true }).click();
+  await sellerPage.getByLabel("هاتف المتجر", { exact: true }).fill("777123456");
+  await sellerPage.getByLabel("حد تنبيه المخزون", { exact: true }).fill("2");
+  await sellerPage.getByLabel("مغلق الأحد", { exact: true }).uncheck();
+  await sellerPage.getByLabel("فتح الأحد", { exact: true }).fill("08:00");
+  await sellerPage.getByLabel("إغلاق الأحد", { exact: true }).fill("17:00");
+  await sellerPage.getByRole("button", { name: "حفظ إعدادات المتجر", exact: true }).click();
+  await sellerPage.getByText("تم حفظ إعدادات المتجر.", { exact: true }).waitFor();
+  await sellerPage.reload();
+  await sellerPage.getByRole("button", { name: "إعدادات المتجر", exact: true }).click();
+  assert.equal(await sellerPage.getByLabel("حد تنبيه المخزون", { exact: true }).inputValue(), "2");
+  assert.equal(await sellerPage.getByLabel("فتح الأحد", { exact: true }).inputValue(), "08:00");
+  assert.equal(await sellerPage.getByLabel("مغلق الأحد", { exact: true }).isChecked(), false);
+  report.push("PASS private seller metrics, threshold and weekly hours persist after reload");
+  await sellerPage.getByRole("button", { name: "إغلاق الإعدادات", exact: true }).click();
   await sellerPage
     .getByLabel("عنوان التسليم")
     .getByText("شارع الاختبار قرب المدرسة", { exact: false })
     .waitFor();
   await sellerPage.getByRole("button", { name: "تأكيد التوفر" }).click();
-  await sellerPage.getByText("محجوز").waitFor({ timeout: 15000 });
+  await sellerPage.getByText("محجوز", { exact: true }).waitFor({ timeout: 15000 });
   await sellerPage.getByRole("button", { name: "عرض سجل الطلب" }).click();
   await sellerPage.getByText("وافق التاجر وحجز الكمية").waitFor({ timeout: 10000 });
   report.push("PASS verified seller can read the request audit history");

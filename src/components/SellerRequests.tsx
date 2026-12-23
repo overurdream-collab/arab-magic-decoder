@@ -64,6 +64,7 @@ export function SellerRequests({ sellerId }: { sellerId: string }) {
     }
     await qc.invalidateQueries({ queryKey: ["seller-requests", sellerId] });
     await qc.invalidateQueries({ queryKey: ["my-offers", sellerId] });
+    await qc.invalidateQueries({ queryKey: ["seller-overview", sellerId] });
   }
 
   return (

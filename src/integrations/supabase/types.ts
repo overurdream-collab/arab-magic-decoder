@@ -763,6 +763,8 @@ export type Database = {
       enqueue_gateway_sms: { Args: { _event_id: string; _ciphertext: string; _expires_at: string }; Returns: string };
       claim_gateway_sms: { Args: { _device_id: string }; Returns: Json };
       ack_gateway_sms: { Args: { _device_id: string; _job_id: string; _claim_token: string; _status: string; _failure_code?: string }; Returns: boolean };
+      get_seller_overview: { Args: { _seller_id: string }; Returns: Json };
+      save_seller_settings: { Args: { _seller_id: string; _settings: Json }; Returns: boolean };
       search_catalog_page: { Args: { _filters?: Json }; Returns: Json };
       list_my_addresses: { Args: Record<PropertyKey, never>; Returns: Json };
       save_customer_address: { Args: { _address: Json; _id?: string }; Returns: string };
