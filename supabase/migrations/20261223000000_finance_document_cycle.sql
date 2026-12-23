@@ -493,6 +493,7 @@ DECLARE result jsonb; adm boolean; BEGIN
  'invoices',coalesce((SELECT jsonb_agg(x ORDER BY x.created_at DESC,x.id) FROM (
   SELECT i.id,i.seller_id,i.buyer_id,i.collector_id,i.collector_kind,i.state,i.created_at,i.gross_minor::text,i.net_minor::text,i.tax_minor::text,
    i.courier_remitted,i.commission_settled,i.commission_returned,
+   (i.state='refund_pending' AND NOT(i.commission_settled AND coalesce(i.commission_minor,0)>0 AND NOT i.commission_returned)) AS refund_ready,
    CASE WHEN adm OR public.finance_seller(i.seller_id) THEN i.commission_minor::text ELSE NULL END AS commission_minor,
    i.issuer_snapshot->>'name' AS seller_name,i.buyer_snapshot->>'name' AS buyer_name,
    (i.buyer_id=auth.uid()) AS is_buyer,public.finance_seller(i.seller_id) AS is_seller,public.finance_courier(i.collector_id) AS is_courier,

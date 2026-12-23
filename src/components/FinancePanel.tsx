@@ -358,14 +358,7 @@ function InvoiceCard({
             !i.commission_returned &&
             data.is_admin,
         )}
-        {act(
-          "refund",
-          i.state === "refund_pending" &&
-            canRefund &&
-            (!i.commission_settled ||
-              BigInt(i.commission_minor ?? "0") === 0n ||
-              i.commission_returned),
-        )}
+        {act("refund", i.refund_ready && canRefund)}
       </div>
       {i.documents.length > 0 && (
         <details>

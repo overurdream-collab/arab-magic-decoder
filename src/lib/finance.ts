@@ -69,6 +69,7 @@ export type FinanceInvoice = {
   commission_minor: string | null;
   commission_settled: boolean;
   commission_returned: boolean;
+  refund_ready: boolean;
   courier_remitted: boolean;
   seller_name: string;
   buyer_name: string;

@@ -20,6 +20,9 @@ SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000005'
 SELECT (pg_temp.current_invoice()->'cases'->0->>'id')::uuid AS id \gset case_
 SELECT public.finance_decide_case(:'case_id',true,false,'اعتماد مرتجع دون إعادة للمخزون',gen_random_uuid());
 SELECT pg_temp.check_true(pg_temp.balance('platform','commission_revenue')=0 AND pg_temp.balance('platform','seller_refund_payable')=-13043,'settled commission is reversed into a merchant refund liability');
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+SELECT pg_temp.check_true(pg_temp.current_invoice()->>'commission_minor' IS NULL AND (pg_temp.current_invoice()->>'refund_ready')::boolean=false,'buyer sees refund readiness without private commission amounts');
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000005',false);
 SELECT pg_temp.expect_denial($q$SELECT public.finance_refund_buyer(pg_temp.invoice_id(),'too-early-refund',gen_random_uuid())$q$,'P0001','refund requires an approved case and return of any settled commission');
 SELECT public.finance_refund_commission(pg_temp.invoice_id(),'PLATFORM-RETURN-PAID',gen_random_uuid());
 SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000003',false);
