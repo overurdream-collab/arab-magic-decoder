@@ -1,3 +1,4 @@
+import { PhoneAuth } from "./PhoneAuth";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +39,7 @@ export function AuthBox({
   title?: string;
   redirectPath?: string;
 }) {
+  const [phoneMode, setPhoneMode] = useState(false);
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
@@ -90,6 +92,7 @@ export function AuthBox({
       setBusy(false);
     }
   }
+  if (phoneMode) return <PhoneAuth onBack={() => setPhoneMode(false)} />;
   return (
     <form
       onSubmit={(event) => void submit(event)}
@@ -151,6 +154,15 @@ export function AuthBox({
                 ? "تسجيل"
                 : "إرسال رابط الاستعادة"}
         </button>
+        {import.meta.env["VITE_PHONE_OTP_ENABLED"] === "true" && (
+          <button
+            type="button"
+            className="w-full rounded-lg border p-2 text-sm"
+            onClick={() => setPhoneMode(true)}
+          >
+            الدخول برقم الهاتف
+          </button>
+        )}
         {mode === "reset" ? (
           <button
             type="button"

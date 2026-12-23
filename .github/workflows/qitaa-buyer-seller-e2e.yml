@@ -19,6 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
+      # Only the disposable Docker Auth hook uses this hostname in CI.
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: host.docker.internal
+      SMS_GATEWAY_ENABLED: 'true'
+      SMS_GATEWAY_DEVICE_ID: qitaa-e2e-device
+      SMS_GATEWAY_DEVICE_TOKEN: synthetic-qitaa-device-token-01234567890123456789
+      SMS_GATEWAY_PAYLOAD_KEY: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      SUPABASE_SEND_SMS_HOOK_SECRET: v1,whsec_MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      VITE_PHONE_OTP_ENABLED: 'true'
       E2E_BUYER_EMAIL: buyer.e2e@qitaa.test
       E2E_BUYER_PASSWORD: Qitaa-E2E-Buyer-2026!
       E2E_SELLER_EMAIL: seller.e2e@qitaa.test
@@ -40,9 +48,21 @@ jobs:
           [auth]
           site_url = "http://127.0.0.1:4173"
           additional_redirect_urls = ["http://127.0.0.1:4173/account?recovery=1"]
+          [auth.sms]
+          # The CLI-managed instance serves the existing email journeys.
+          # ci-phone-auth.py configures native hook-only Phone Auth separately.
+          enabled = false
+          enable_confirmations = true
+          max_frequency = "1m"
+          [auth.hook.send_sms]
+          enabled = true
+          uri = "http://host.docker.internal:4173/api/auth/send-sms"
+          secrets = "env(SUPABASE_SEND_SMS_HOOK_SECRET)"
           CONFIG
           supabase start --exclude mailpit
           supabase db reset
+          AUTH_CONTAINER=$(docker ps --filter 'name=supabase_auth_' --format '{{.ID}}' | head -n 1)
+          python3 scripts/ci-phone-auth.py "$AUTH_CONTAINER"
           supabase status -o env > /tmp/supabase.env
           cat /tmp/supabase.env | sed -E 's/(KEY|TOKEN)=.*/\1=[REDACTED]/'
       - name: Install app and browser dependencies
@@ -75,7 +95,8 @@ jobs:
           export SUPABASE_URL="$API_URL"
           export VITE_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
           export SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
-          bun run dev --host 127.0.0.1 --port 4173 > /tmp/qitaa-app.log 2>&1 &
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          bun run dev --host 0.0.0.0 --port 4173 > /tmp/qitaa-app.log 2>&1 &
           echo $! > /tmp/qitaa-app.pid
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:4173/ -o /dev/null; then exit 0; fi
@@ -98,6 +119,10 @@ jobs:
           export LOCAL_SUPABASE_SERVICE_KEY="$SERVICE_ROLE_KEY"
           export LOCAL_SUPABASE_ANON_KEY="$ANON_KEY"
           BASE_URL=http://127.0.0.1:4173 node tests/e2e/account.mjs
+      - name: Run real local Phone Auth through encrypted queue (no SMS hardware)
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node tests/e2e/phone-otp.mjs
       - name: Run global catalog search browser journey
         env:
           BASE_URL: http://127.0.0.1:4173

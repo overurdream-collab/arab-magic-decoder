@@ -17,6 +17,9 @@ import { Route as GarageRouteImport } from './routes/garage'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SellerRouteImport } from './routes/seller'
 import { Route as PartIdRouteImport } from './routes/part.$id'
+import { Route as ApiAuthSendSmsRouteImport } from './routes/api.auth.send-sms'
+import { Route as ApiGatewayAckRouteImport } from './routes/api.gateway.ack'
+import { Route as ApiGatewayPollRouteImport } from './routes/api.gateway.poll'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +61,21 @@ const PartIdRoute = PartIdRouteImport.update({
   path: '/part/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSendSmsRoute = ApiAuthSendSmsRouteImport.update({
+  id: '/api/auth/send-sms',
+  path: '/api/auth/send-sms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGatewayAckRoute = ApiGatewayAckRouteImport.update({
+  id: '/api/gateway/ack',
+  path: '/api/gateway/ack',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGatewayPollRoute = ApiGatewayPollRouteImport.update({
+  id: '/api/gateway/poll',
+  path: '/api/gateway/poll',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +86,9 @@ export interface FileRoutesByFullPath {
   '/orders': typeof OrdersRoute
   '/seller': typeof SellerRoute
   '/part/$id': typeof PartIdRoute
+  '/api/auth/send-sms': typeof ApiAuthSendSmsRoute
+  '/api/gateway/ack': typeof ApiGatewayAckRoute
+  '/api/gateway/poll': typeof ApiGatewayPollRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +99,9 @@ export interface FileRoutesByTo {
   '/orders': typeof OrdersRoute
   '/seller': typeof SellerRoute
   '/part/$id': typeof PartIdRoute
+  '/api/auth/send-sms': typeof ApiAuthSendSmsRoute
+  '/api/gateway/ack': typeof ApiGatewayAckRoute
+  '/api/gateway/poll': typeof ApiGatewayPollRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +113,9 @@ export interface FileRoutesById {
   '/orders': typeof OrdersRoute
   '/seller': typeof SellerRoute
   '/part/$id': typeof PartIdRoute
+  '/api/auth/send-sms': typeof ApiAuthSendSmsRoute
+  '/api/gateway/ack': typeof ApiGatewayAckRoute
+  '/api/gateway/poll': typeof ApiGatewayPollRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +128,9 @@ export interface FileRouteTypes {
     | '/orders'
     | '/seller'
     | '/part/$id'
+    | '/api/auth/send-sms'
+    | '/api/gateway/ack'
+    | '/api/gateway/poll'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +141,9 @@ export interface FileRouteTypes {
     | '/orders'
     | '/seller'
     | '/part/$id'
+    | '/api/auth/send-sms'
+    | '/api/gateway/ack'
+    | '/api/gateway/poll'
   id:
     | '__root__'
     | '/'
@@ -121,6 +154,9 @@ export interface FileRouteTypes {
     | '/orders'
     | '/seller'
     | '/part/$id'
+    | '/api/auth/send-sms'
+    | '/api/gateway/ack'
+    | '/api/gateway/poll'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +168,9 @@ export interface RootRouteChildren {
   OrdersRoute: typeof OrdersRoute
   SellerRoute: typeof SellerRoute
   PartIdRoute: typeof PartIdRoute
+  ApiAuthSendSmsRoute: typeof ApiAuthSendSmsRoute
+  ApiGatewayAckRoute: typeof ApiGatewayAckRoute
+  ApiGatewayPollRoute: typeof ApiGatewayPollRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +231,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PartIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/send-sms': {
+      id: '/api/auth/send-sms'
+      path: '/api/auth/send-sms'
+      fullPath: '/api/auth/send-sms'
+      preLoaderRoute: typeof ApiAuthSendSmsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gateway/ack': {
+      id: '/api/gateway/ack'
+      path: '/api/gateway/ack'
+      fullPath: '/api/gateway/ack'
+      preLoaderRoute: typeof ApiGatewayAckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/gateway/poll': {
+      id: '/api/gateway/poll'
+      path: '/api/gateway/poll'
+      fullPath: '/api/gateway/poll'
+      preLoaderRoute: typeof ApiGatewayPollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +264,9 @@ const rootRouteChildren: RootRouteChildren = {
   OrdersRoute: OrdersRoute,
   SellerRoute: SellerRoute,
   PartIdRoute: PartIdRoute,
+  ApiAuthSendSmsRoute: ApiAuthSendSmsRoute,
+  ApiGatewayAckRoute: ApiGatewayAckRoute,
+  ApiGatewayPollRoute: ApiGatewayPollRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

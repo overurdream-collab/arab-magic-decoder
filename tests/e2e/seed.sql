@@ -27,6 +27,7 @@ SELECT public.admin_stage_catalog(
 )->>'batch_id' AS audit_batch_id \gset
 SELECT public.admin_commit_catalog(:'audit_batch_id'::uuid);
 
+INSERT INTO public.sms_gateway_devices(id,active) VALUES ('qitaa-e2e-device',true);
 -- Ninety synthetic parts exercise global filtering beyond the old sixty-row limit.
 INSERT INTO public.catalog_parts(id,category_id,oem_number,name_ar,name_en)
 SELECT ('a3000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,

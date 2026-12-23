@@ -39,3 +39,4 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 \i supabase/migrations/20261221000000_addressed_checkout.sql
 \i supabase/migrations/20261221010000_server_catalog_search.sql
 \i supabase/migrations/20261221020000_seller_operations.sql
+\i supabase/migrations/20261221030000_sms_gateway_queue.sql
