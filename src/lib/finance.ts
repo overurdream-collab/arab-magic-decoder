@@ -39,7 +39,10 @@ export const FINANCE_ACCOUNTS: Record<string, string> = {
 export function formatMinor(value: string | number): string {
   const amount = BigInt(value);
   const absolute = amount < 0n ? -amount : amount;
-  return `${amount < 0n ? "−" : ""}${(absolute / 100n).toLocaleString("ar-YE")}.${String(absolute % 100n).padStart(2, "0")} ر.ي`;
+  const fraction = String(absolute % 100n)
+    .padStart(2, "0")
+    .replace(/[0-9]/g, (digit) => String.fromCharCode(1632 + Number(digit)));
+  return `${amount < 0n ? "−" : ""}${(absolute / 100n).toLocaleString("ar-YE-u-nu-arab")}٫${fraction} ر.ي`;
 }
 /** Percent input to basis points without binary floating-point rounding. */
 export function percentToBps(value: string): number {
