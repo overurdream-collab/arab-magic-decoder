@@ -186,7 +186,7 @@ function FinancialDocument() {
           </p>
         </footer>
       </article>
-      <style>{`@media print {body * {visibility:hidden;} .finance-print,.finance-print * {visibility:visible;} .finance-print {position:absolute;inset:0;border:0;border-radius:0;color:#000;background:#fff;} .finance-print table {break-inside:avoid;}}`}</style>
+      <style>{`@media print {body * {visibility:hidden;} .finance-print,.finance-print * {visibility:visible;} .finance-print {position:absolute;inset:0;border:0;border-radius:0;color:#000;background:#fff;} .finance-print tr {break-inside:avoid;} .finance-print thead {display:table-header-group;}}`}</style>
     </>
   );
 }

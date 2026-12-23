@@ -197,6 +197,8 @@ export function FinancePanel({ userId }: { userId: string }) {
               <p className="font-bold">
                 {group.seller_name} — {formatMinor(group.gross_minor)}
               </p>
+              <p className="text-xs text-muted-foreground">مرجع الطلب: {group.checkout_id}</p>
+              <DeliveryAddress address={group.address_snapshot ?? null} />
               <ul>
                 {group.items.map((item) => (
                   <li key={item.id}>

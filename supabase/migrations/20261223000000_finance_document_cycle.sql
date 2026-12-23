@@ -140,6 +140,11 @@ DECLARE c public.finance_commands; BEGIN
  END IF;
  RETURN NULL;
 END $$;
+CREATE FUNCTION public.finance_name(_value text) RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path='' AS $$ BEGIN
+ IF _value IS NULL OR length(btrim(_value)) NOT BETWEEN 1 AND 120 OR _value ~ '[[:cntrl:]]' OR _value ~ U&'[\202A-\202E\2066-\2069]'
+ THEN RAISE EXCEPTION 'invalid financial party name'; END IF;
+ RETURN btrim(_value);
+END $$;
 CREATE FUNCTION public.finance_finish(_id uuid,_kind text,_payload jsonb,_result uuid) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 BEGIN
  INSERT INTO public.finance_commands(id,actor_id,kind,payload,result_id) VALUES(_id,auth.uid(),_kind,_payload,_result);
@@ -154,7 +159,7 @@ DECLARE result uuid; scope text; i public.finance_invoices; BEGIN
     ELSE 'seller:'||_seller::text END;
  END IF;
  INSERT INTO public.finance_documents(invoice_id,seller_id,kind,payload,external_ref,cash_scope,created_by,document_no)
- VALUES(_invoice,_seller,_kind,_payload||jsonb_build_object('recorded_by_name',coalesce((SELECT full_name FROM public.profiles WHERE id=auth.uid()),'مستخدم مخول')),_ref,scope,auth.uid(),upper(_kind)||'-'||lpad(nextval('public.finance_document_number')::text,10,'0')) RETURNING id INTO result;
+ VALUES(_invoice,_seller,_kind,_payload||jsonb_build_object('recorded_by_name',public.finance_name(coalesce((SELECT nullif(btrim(full_name),'') FROM public.profiles WHERE id=auth.uid()),'مستخدم مخول'))),_ref,scope,auth.uid(),upper(_kind)||'-'||lpad(nextval('public.finance_document_number')::text,10,'0')) RETURNING id INTO result;
  RETURN result;
 END $$;
 CREATE FUNCTION public.finance_post(_doc uuid,_book text,_owner uuid,_entries jsonb) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
@@ -282,7 +287,7 @@ BEGIN
  net:=round(gross::numeric*10000/(10000+_tax_rate_bps));
  INSERT INTO public.finance_invoices(seller_id,buyer_id,checkout_id,collector_kind,collector_id,issuer_snapshot,buyer_snapshot,address_snapshot,gross_minor,net_minor,tax_minor,tax_rate_bps,created_by)
  VALUES(r.seller_id,r.buyer_id,r.checkout_id,_collector_kind,_collector_id,snapshot,
-  jsonb_build_object('name',coalesce((SELECT full_name FROM public.profiles WHERE id=r.buyer_id),r.address_snapshot->>'recipient','عميل')),r.address_snapshot,gross,net,gross-net,_tax_rate_bps,auth.uid()) RETURNING id INTO inv;
+  jsonb_build_object('name',public.finance_name(coalesce((SELECT nullif(btrim(full_name),'') FROM public.profiles WHERE id=r.buyer_id),r.address_snapshot->>'recipient','عميل'))),r.address_snapshot,gross,net,gross-net,_tax_rate_bps,auth.uid()) RETURNING id INTO inv;
  INSERT INTO public.finance_invoice_lines(invoice_id,request_id,purchase_consent_id,part_id,name_ar,oem_number,qty,unit_minor)
  SELECT inv,q.id,(SELECT pc.id FROM public.finance_purchase_consents pc WHERE pc.buyer_id=q.buyer_id AND pc.seller_id=q.seller_id AND pc.checkout_id=q.checkout_id
   AND pc.snapshot @> jsonb_build_array(jsonb_build_object('request_id',q.id,'qty',q.qty,'price_yer',q.price_yer,'address',q.address_snapshot)) ORDER BY pc.created_at DESC,pc.id DESC LIMIT 1),
@@ -512,14 +517,14 @@ DECLARE result jsonb; adm boolean; BEGIN
  'couriers',CASE WHEN adm OR EXISTS(SELECT 1 FROM public.sellers WHERE owner_id=auth.uid() AND is_verified) THEN
   coalesce((SELECT jsonb_agg(c) FROM (SELECT r.user_id AS id,coalesce(p.full_name,'مندوب') AS name FROM public.user_roles r LEFT JOIN public.profiles p ON p.id=r.user_id WHERE r.role='delivery' ORDER BY r.user_id LIMIT 500) c),'[]'::jsonb) ELSE '[]'::jsonb END,
  'eligible',coalesce((SELECT jsonb_agg(q) FROM (
-  SELECT r.checkout_id,r.seller_id,r.buyer_id,s.name AS seller_name,
+  SELECT r.checkout_id,r.seller_id,r.buyer_id,s.name AS seller_name,r.address_snapshot,
    array_agg(r.id ORDER BY r.id) AS request_ids,bool_and(public.finance_consented(r.id)) AS purchase_confirmed,
    jsonb_agg(jsonb_build_object('id',r.id,'name',p.name_ar,'qty',r.qty,'price_yer',r.price_yer) ORDER BY r.id) AS items,
    round(sum(r.qty*r.price_yer)*100)::bigint::text AS gross_minor
   FROM public.purchase_requests r JOIN public.sellers s ON s.id=r.seller_id JOIN public.catalog_parts p ON p.id=r.part_id
   WHERE (adm OR public.finance_seller(r.seller_id)) AND r.status IN ('accepted','fulfilled') AND r.checkout_id IS NOT NULL AND r.address_snapshot IS NOT NULL
    AND NOT EXISTS(SELECT 1 FROM public.finance_invoice_lines l WHERE l.request_id=r.id)
-  GROUP BY r.checkout_id,r.seller_id,r.buyer_id,s.name ORDER BY r.checkout_id,r.seller_id LIMIT 100
+  GROUP BY r.checkout_id,r.seller_id,r.buyer_id,s.name,r.address_snapshot ORDER BY r.checkout_id,r.seller_id LIMIT 100
  ) q),'[]'::jsonb),
  'purchase_confirmations',coalesce((SELECT jsonb_agg(q) FROM (
   SELECT r.checkout_id,r.seller_id,r.buyer_id,s.name AS seller_name,r.address_snapshot,
