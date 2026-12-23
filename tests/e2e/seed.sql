@@ -1,4 +1,6 @@
 \set ON_ERROR_STOP on
+-- This file runs only against the disposable local Supabase from browser CI.
+UPDATE public.finance_settings SET enabled=true;
 
 INSERT INTO public.categories(id,slug,name_ar,name_en) VALUES
 ('92000000-0000-4000-8000-000000000001','e2e-test','اختبار','E2E test');

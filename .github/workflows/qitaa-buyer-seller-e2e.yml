@@ -27,6 +27,7 @@ jobs:
       SMS_GATEWAY_PAYLOAD_KEY: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
       SUPABASE_SEND_SMS_HOOK_SECRET: v1,whsec_MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
       VITE_PHONE_OTP_ENABLED: 'true'
+      VITE_FINANCE_ENABLED: 'true'
       E2E_BUYER_EMAIL: buyer.e2e@qitaa.test
       E2E_BUYER_PASSWORD: Qitaa-E2E-Buyer-2026!
       E2E_SELLER_EMAIL: seller.e2e@qitaa.test
@@ -75,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           source /tmp/supabase.env
-          for spec in "buyer:$E2E_BUYER_EMAIL:$E2E_BUYER_PASSWORD" "seller:$E2E_SELLER_EMAIL:$E2E_SELLER_PASSWORD" "outsider:$E2E_OUTSIDER_EMAIL:$E2E_OUTSIDER_PASSWORD" "admin:$E2E_ADMIN_EMAIL:$E2E_ADMIN_PASSWORD"; do
+          for spec in "buyer:$E2E_BUYER_EMAIL:$E2E_BUYER_PASSWORD" "seller:$E2E_SELLER_EMAIL:$E2E_SELLER_PASSWORD" "outsider:$E2E_OUTSIDER_EMAIL:$E2E_OUTSIDER_PASSWORD" "admin:$E2E_ADMIN_EMAIL:$E2E_ADMIN_PASSWORD" "courier:courier.e2e@qitaa.test:Qitaa-E2E-Courier-2026!" "financebuyer:finance.buyer.e2e@qitaa.test:Qitaa-E2E-Finance-Buyer-2026!"; do
             IFS=: read -r role email password <<< "$spec"
             curl --fail-with-body -sS "$API_URL/auth/v1/admin/users" \
               -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
@@ -85,7 +86,8 @@ jobs:
           SELLER_ID=$(python3 -c 'import json;print(json.load(open("/tmp/auth-seller.json"))["id"])')
           BUYER_ID=$(python3 -c 'import json;print(json.load(open("/tmp/auth-buyer.json"))["id"])')
           ADMIN_ID=$(python3 -c 'import json;print(json.load(open("/tmp/auth-admin.json"))["id"])')
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.user_roles(user_id,role) VALUES ('$SELLER_ID','seller'),('$ADMIN_ID','admin');"
+          COURIER_ID=$(python3 -c 'import json;print(json.load(open("/tmp/auth-courier.json"))["id"])')
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "INSERT INTO public.user_roles(user_id,role) VALUES ('$SELLER_ID','seller'),('$ADMIN_ID','admin'),('$COURIER_ID','delivery');"
           sed -e "s/__SELLER_ID__/$SELLER_ID/g" -e "s/__BUYER_ID__/$BUYER_ID/g" -e "s/__ADMIN_ID__/$ADMIN_ID/g" tests/e2e/seed.sql > /tmp/qitaa-seed.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f /tmp/qitaa-seed.sql
       - name: Build and start app against local Supabase
@@ -127,6 +129,12 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:4173
         run: node tests/e2e/catalog.mjs
+      - name: Run merchant invoice, courier custody, commission and full-return browser journey
+        run: |
+          source /tmp/supabase.env
+          export LOCAL_SUPABASE_URL="$API_URL"
+          export LOCAL_SUPABASE_ANON_KEY="$ANON_KEY"
+          BASE_URL=http://127.0.0.1:4173 node tests/e2e/finance.mjs
       - name: Verify final database state and stock restoration
         run: |
           source /tmp/supabase.env
@@ -141,5 +149,6 @@ jobs:
             e2e-db-result.txt
             /tmp/qitaa-app.log
             qitaa-e2e-failure.png
+            qitaa-e2e-finance-failure.png
           if-no-files-found: warn
           retention-days: 3

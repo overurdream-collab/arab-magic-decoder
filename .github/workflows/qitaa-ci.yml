@@ -48,5 +48,7 @@ jobs:
         run: bun test tests/phone-auth.test.ts tests/sms-gateway.test.ts
       - name: Checkout and cart regression tests
         run: bun test tests/checkout.test.ts tests/purchase-cart.test.ts tests/purchase-cart-submit.test.ts
+      - name: Exact financial presentation and explicit percentage boundaries
+        run: bun test tests/finance-money.test.ts
       - name: Production build
         run: bun run build
