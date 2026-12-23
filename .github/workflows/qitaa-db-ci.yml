@@ -73,3 +73,13 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/addressed_checkout.sql
       - name: Assert global catalog filters and page ordering
         run: psql -X -v ON_ERROR_STOP=1 -f tests/db/catalog_search.sql
+      - name: Assert merchant invoicing, custody, privacy and balanced commission books
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/finance_cycle.sql
+      - name: Assert courier remittance and physical full-invoice returns
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/finance_courier_returns.sql
+      - name: Assert settled refunds, unpaid voids and immutable corrective documents
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/finance_settled_return.sql
+      - name: Assert multi-line invoices retain distinct buyer approvals and exact stock returns
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/finance_multiple_lines.sql
+      - name: Assert overlapping cash collections and concurrent retries post once
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/db/finance_concurrency.sql

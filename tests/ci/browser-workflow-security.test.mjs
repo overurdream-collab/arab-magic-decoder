@@ -25,6 +25,13 @@ test("browser evidence uploads exclude auth payloads and have short retention", 
     .trim()
     .split("\n")
     .map((line) => line.trim());
-  assert.deepEqual(entries, ["e2e-db-result.txt", "/tmp/qitaa-app.log", "qitaa-e2e-failure.png"]);
+  assert.deepEqual(entries, [
+    "e2e-db-result.txt",
+    "/tmp/qitaa-app.log",
+    "qitaa-e2e-failure.png",
+    "qitaa-e2e-finance-failure.png",
+    "qitaa-finance-synthetic-invoice.pdf",
+    "qitaa-finance-synthetic-invoice.png",
+  ]);
   assert.match(upload, /^\s*retention-days:\s*3\s*$/m);
 });

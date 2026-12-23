@@ -760,6 +760,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      finance_confirm_purchase: { Args: { _request_ids: string[]; _command_id: string }; Returns: string };
+      finance_workspace: { Args: Record<PropertyKey, never>; Returns: Json };
+      finance_get_document: { Args: { _document_id: string }; Returns: Json };
+      finance_propose_terms: { Args: { _seller_id: string; _commission_bps: number; _agreement_ref: string; _command_id: string }; Returns: string };
+      finance_accept_terms: { Args: { _terms_id: string; _command_id: string }; Returns: string };
+      finance_issue_invoice: { Args: { _request_ids: string[]; _issuer: Json; _tax_rate_bps: number; _collector_kind: string; _collector_id: string | null; _command_id: string }; Returns: string };
+      finance_record_collection: { Args: { _invoice_id: string; _amount_minor: number; _reference: string; _command_id: string }; Returns: string };
+      finance_confirm_delivery: { Args: { _invoice_id: string; _proof: string; _command_id: string }; Returns: string };
+      finance_remit_courier: { Args: { _invoice_id: string; _reference: string; _command_id: string }; Returns: string };
+      finance_accrue_commission: { Args: { _invoice_id: string; _terms_id: string; _command_id: string }; Returns: string };
+      finance_settle_commission: { Args: { _invoice_id: string; _reference: string; _command_id: string }; Returns: string };
+      finance_request_case: { Args: { _invoice_id: string; _reason: string; _command_id: string }; Returns: string };
+      finance_decide_case: { Args: { _case_id: string; _approve: boolean; _restock: boolean; _reason: string; _command_id: string }; Returns: string };
+      finance_refund_commission: { Args: { _invoice_id: string; _reference: string; _command_id: string }; Returns: string };
+      finance_refund_buyer: { Args: { _invoice_id: string; _reference: string; _command_id: string }; Returns: string };
       enqueue_gateway_sms: { Args: { _event_id: string; _ciphertext: string; _expires_at: string }; Returns: string };
       claim_gateway_sms: { Args: { _device_id: string }; Returns: Json };
       ack_gateway_sms: { Args: { _device_id: string; _job_id: string; _claim_token: string; _status: string; _failure_code?: string }; Returns: boolean };

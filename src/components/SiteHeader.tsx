@@ -33,6 +33,11 @@ export function SiteHeader() {
             <Link to="/orders" activeProps={{ className: "text-primary-bright" }}>
               طلباتي
             </Link>
+            {import.meta.env["VITE_FINANCE_ENABLED"] === "true" && (
+              <Link to="/finance" activeProps={{ className: "text-primary-bright" }}>
+                المستندات والمالية
+              </Link>
+            )}
             <Link to="/seller" activeProps={{ className: "text-primary-bright" }}>
               للتجار
             </Link>

@@ -13,9 +13,11 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CatalogRouteImport } from './routes/catalog'
+import { Route as FinanceRouteImport } from './routes/finance'
 import { Route as GarageRouteImport } from './routes/garage'
 import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SellerRouteImport } from './routes/seller'
+import { Route as FinanceDocumentIdRouteImport } from './routes/finance.$documentId'
 import { Route as PartIdRouteImport } from './routes/part.$id'
 import { Route as ApiAuthSendSmsRouteImport } from './routes/api.auth.send-sms'
 import { Route as ApiGatewayAckRouteImport } from './routes/api.gateway.ack'
@@ -41,6 +43,11 @@ const CatalogRoute = CatalogRouteImport.update({
   path: '/catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinanceRoute = FinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GarageRoute = GarageRouteImport.update({
   id: '/garage',
   path: '/garage',
@@ -55,6 +62,11 @@ const SellerRoute = SellerRouteImport.update({
   id: '/seller',
   path: '/seller',
   getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceDocumentIdRoute = FinanceDocumentIdRouteImport.update({
+  id: '/$documentId',
+  path: '/$documentId',
+  getParentRoute: () => FinanceRoute,
 } as any)
 const PartIdRoute = PartIdRouteImport.update({
   id: '/part/$id',
@@ -82,9 +94,11 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/catalog': typeof CatalogRoute
+  '/finance': typeof FinanceRouteWithChildren
   '/garage': typeof GarageRoute
   '/orders': typeof OrdersRoute
   '/seller': typeof SellerRoute
+  '/finance/$documentId': typeof FinanceDocumentIdRoute
   '/part/$id': typeof PartIdRoute
   '/api/auth/send-sms': typeof ApiAuthSendSmsRoute
   '/api/gateway/ack': typeof ApiGatewayAckRoute
@@ -95,9 +109,11 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/catalog': typeof CatalogRoute
+  '/finance': typeof FinanceRouteWithChildren
   '/garage': typeof GarageRoute
   '/orders': typeof OrdersRoute
   '/seller': typeof SellerRoute
+  '/finance/$documentId': typeof FinanceDocumentIdRoute
   '/part/$id': typeof PartIdRoute
   '/api/auth/send-sms': typeof ApiAuthSendSmsRoute
   '/api/gateway/ack': typeof ApiGatewayAckRoute
@@ -109,9 +125,11 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/admin': typeof AdminRoute
   '/catalog': typeof CatalogRoute
+  '/finance': typeof FinanceRouteWithChildren
   '/garage': typeof GarageRoute
   '/orders': typeof OrdersRoute
   '/seller': typeof SellerRoute
+  '/finance/$documentId': typeof FinanceDocumentIdRoute
   '/part/$id': typeof PartIdRoute
   '/api/auth/send-sms': typeof ApiAuthSendSmsRoute
   '/api/gateway/ack': typeof ApiGatewayAckRoute
@@ -124,9 +142,11 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/catalog'
+    | '/finance'
     | '/garage'
     | '/orders'
     | '/seller'
+    | '/finance/$documentId'
     | '/part/$id'
     | '/api/auth/send-sms'
     | '/api/gateway/ack'
@@ -137,9 +157,11 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/catalog'
+    | '/finance'
     | '/garage'
     | '/orders'
     | '/seller'
+    | '/finance/$documentId'
     | '/part/$id'
     | '/api/auth/send-sms'
     | '/api/gateway/ack'
@@ -150,9 +172,11 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/catalog'
+    | '/finance'
     | '/garage'
     | '/orders'
     | '/seller'
+    | '/finance/$documentId'
     | '/part/$id'
     | '/api/auth/send-sms'
     | '/api/gateway/ack'
@@ -164,6 +188,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRoute
   CatalogRoute: typeof CatalogRoute
+  FinanceRoute: typeof FinanceRouteWithChildren
   GarageRoute: typeof GarageRoute
   OrdersRoute: typeof OrdersRoute
   SellerRoute: typeof SellerRoute
@@ -203,6 +228,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finance': {
+      id: '/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof FinanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/garage': {
       id: '/garage'
       path: '/garage'
@@ -223,6 +255,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/seller'
       preLoaderRoute: typeof SellerRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/finance/$documentId': {
+      id: '/finance/$documentId'
+      path: '/$documentId'
+      fullPath: '/finance/$documentId'
+      preLoaderRoute: typeof FinanceDocumentIdRouteImport
+      parentRoute: typeof FinanceRoute
     }
     '/part/$id': {
       id: '/part/$id'
@@ -255,11 +294,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface FinanceRouteChildren {
+  FinanceDocumentIdRoute: typeof FinanceDocumentIdRoute
+}
+
+const FinanceRouteChildren: FinanceRouteChildren = {
+  FinanceDocumentIdRoute: FinanceDocumentIdRoute,
+}
+
+const FinanceRouteWithChildren =
+  FinanceRoute._addFileChildren(FinanceRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   AdminRoute: AdminRoute,
   CatalogRoute: CatalogRoute,
+  FinanceRoute: FinanceRouteWithChildren,
   GarageRoute: GarageRoute,
   OrdersRoute: OrdersRoute,
   SellerRoute: SellerRoute,

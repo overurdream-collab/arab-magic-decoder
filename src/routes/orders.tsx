@@ -1,7 +1,7 @@
 import { AddressBook } from "@/components/AddressBook";
 import { DeliveryAddress } from "@/components/DeliveryAddress";
 import type { DeliveryAddress as Address } from "@/lib/checkout";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,8 @@ type Request = {
   part_name: string;
   seller_name: string;
   review_note: string | null;
+  finance_invoice_id?: string | null;
+  finance_document_id?: string | null;
 };
 const STATUS: Record<string, string> = {
   requested: "بانتظار موافقة التاجر",
@@ -114,7 +116,23 @@ function RequestList({ userId }: { userId: string }) {
           </p>
           <DeliveryAddress address={req.address_snapshot} />
           <PurchaseRequestHistory requestId={req.id} />
-          {["requested", "accepted"].includes(req.status) && (
+          {req.finance_document_id && (
+            <p className="text-sm">
+              للطلب فاتورة مسجلة.{" "}
+              <Link
+                className="underline"
+                to="/finance/$documentId"
+                params={{ documentId: req.finance_document_id }}
+              >
+                عرض الفاتورة
+              </Link>{" "}
+              ·{" "}
+              <Link className="underline" to="/finance">
+                الإلغاء والمرتجعات من السجل المالي
+              </Link>
+            </p>
+          )}
+          {!req.finance_invoice_id && ["requested", "accepted"].includes(req.status) && (
             <button
               className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
               disabled={!!pending}
