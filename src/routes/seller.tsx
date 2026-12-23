@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AuthBox, useSession } from "@/components/AuthBox";
 import { QUALITY, CONDITION, fmtYER } from "@/lib/catalog";
 import { SELLER_TYPES } from "@/lib/seller-types";
+import { SellerOperations } from "@/components/SellerOperations";
 import { SellerRequests } from "@/components/SellerRequests";
 
 export const Route = createFileRoute("/seller")({
@@ -276,6 +277,7 @@ function Dashboard({ seller }: { seller: Seller }) {
         <span className="ms-auto text-sm">عدد العروض: {offers.data?.length ?? "…"}</span>
       </div>
 
+      <SellerOperations sellerId={seller.id} />
       <SellerRequests sellerId={seller.id} />
 
       <CatalogPicker
@@ -291,6 +293,7 @@ function Dashboard({ seller }: { seller: Seller }) {
           onSaved={() => {
             setEditing(null);
             qc.invalidateQueries({ queryKey: ["my-offers", seller.id] });
+            qc.invalidateQueries({ queryKey: ["seller-overview", seller.id] });
           }}
         />
       )}
