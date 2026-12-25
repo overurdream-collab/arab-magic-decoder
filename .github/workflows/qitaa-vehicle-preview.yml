@@ -1,7 +1,7 @@
 name: Qitaa Vehicle Reference Preview
 on:
   push:
-    branches: [feat/qitaa-vehicle-reference-staging]
+    branches: [main, feat/qitaa-vehicle-reference-staging]
   pull_request:
     branches: [main]
 permissions:
