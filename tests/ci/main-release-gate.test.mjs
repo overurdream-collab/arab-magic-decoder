@@ -26,15 +26,27 @@ function branchesFor(workflow, event) {
   const inline = block[index].match(/^ {4}branches:\s*\[([^\]]*)\]\s*$/);
   if (inline) return inline[1].split(",").map((v) => v.trim().replace(/^['"]|['"]$/g, ""));
   assert.match(block[index], /^ {4}branches:\s*$/);
-  return block.slice(index + 1)
+  return block
+    .slice(index + 1)
     .filter((line) => /^ {6}-\s+\S/.test(line))
-    .map((line) => line.replace(/^ {6}-\s+/, "").trim().replace(/^['"]|['"]$/g, ""));
+    .map((line) =>
+      line
+        .replace(/^ {6}-\s+/, "")
+        .trim()
+        .replace(/^['"]|['"]$/g, ""),
+    );
 }
 
 for (const name of gate) {
   test(name + " runs against the merged main SHA and PRs", () => {
-    const workflow = readFileSync(new URL("../../.github/workflows/" + name, import.meta.url), "utf8");
+    const workflow = readFileSync(
+      new URL("../../.github/workflows/" + name, import.meta.url),
+      "utf8",
+    );
     assert.ok(branchesFor(workflow, "push").includes("main"), "missing push/main gate");
-    assert.ok(branchesFor(workflow, "pull_request").includes("main"), "missing pull_request/main gate");
+    assert.ok(
+      branchesFor(workflow, "pull_request").includes("main"),
+      "missing pull_request/main gate",
+    );
   });
 }
