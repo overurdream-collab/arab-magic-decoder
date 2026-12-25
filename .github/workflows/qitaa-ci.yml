@@ -3,6 +3,7 @@ name: Qitaa CI
 on:
   push:
     branches:
+      - main
       - feat/qitaa-phase1-seller-admin-review
       - feat/qitaa-zero-result-analytics
       - feat/qitaa-zero-result-analytics-rebased
@@ -41,7 +42,7 @@ jobs:
       - name: Catalog CSV regression tests
         run: bun test tests/catalog-csv.test.ts
       - name: Browser workflow security regression
-        run: node --test tests/ci/browser-workflow-security.test.mjs
+        run: node --test tests/ci/browser-workflow-security.test.mjs tests/ci/main-release-gate.test.mjs
       - name: Delivery state regression tests
         run: bun test tests/delivery-state.test.ts
       - name: Phone Auth and SMS Gateway boundary tests
