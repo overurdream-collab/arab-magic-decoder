@@ -66,6 +66,7 @@ function RequestList({ userId }: { userId: string }) {
     data = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["my-requests", userId],
     queryFn: async () => {
@@ -78,20 +79,45 @@ function RequestList({ userId }: { userId: string }) {
     if (!window.confirm("إلغاء الطلب؟ إذا كان التاجر وافق سابقًا فستُعاد الكمية للمخزون.")) return;
     setPending(id);
     setError("");
-    const { error } = await supabase.rpc("buyer_cancel_request", { _request_id: id });
-    setPending("");
-    if (error) setError("تعذر إلغاء الطلب: " + error.message);
-    else await qc.invalidateQueries({ queryKey: ["my-requests", userId] });
+    try {
+      const { error } = await supabase.rpc("buyer_cancel_request", { _request_id: id });
+      if (error) throw error;
+    } catch {
+      setError("تعذر تأكيد الإلغاء. حدّث الطلبات للتحقق من الحالة قبل إعادة المحاولة.");
+    } finally {
+      try {
+        await qc.invalidateQueries({ queryKey: ["my-requests", userId] });
+      } finally {
+        setPending("");
+      }
+    }
   }
   if (isLoading) return <p>جارٍ تحميل طلباتك…</p>;
   if (isError)
     return (
-      <p role="alert" className="text-destructive">
-        تعذر تحميل الطلبات. تحقق من اتصال الخدمة.
-      </p>
+      <div className="space-y-2">
+        <p role="alert" className="text-destructive">
+          تعذر تحميل الطلبات. تحقق من اتصال الخدمة.
+        </p>
+        <button
+          type="button"
+          className="rounded-lg border px-3 py-2"
+          onClick={() => void refetch()}
+        >
+          إعادة المحاولة
+        </button>
+      </div>
     );
   return (
     <div className="space-y-3">
+      <button
+        type="button"
+        className="rounded-lg border px-3 py-2 text-sm"
+        disabled={!!pending}
+        onClick={() => void refetch()}
+      >
+        تحديث الطلبات
+      </button>
       {error && (
         <p role="alert" className="text-destructive">
           {error}
