@@ -163,14 +163,24 @@ function ProfileForm({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
+    const name = form.full_name.trim();
+    const phone = form.phone.trim();
+    if (name.length < 2 || name.length > 120) {
+      setMessage("أدخل اسماً صحيحاً من حرفين إلى 120 حرفاً.");
+      return;
+    }
+    if (phone && !/^\+?[0-9]{7,20}$/.test(phone)) {
+      setMessage("أدخل رقم تواصل صحيحاً.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
       const { error } = await supabase
         .from("profiles")
         .update({
-          full_name: form.full_name.trim(),
-          phone: form.phone.trim() || null,
+          full_name: name,
+          phone: phone || null,
           city: form.city.trim() || null,
         })
         .eq("id", userId)
@@ -206,7 +216,7 @@ function ProfileForm({
           <input
             className={input}
             type="tel"
-            pattern="\+?[0-9]{7,20}"
+            pattern={"\\+?[0-9]{7,20}"}
             autoComplete="tel"
             value={form.phone}
             onChange={(event) => setForm({ ...form, phone: event.target.value })}
