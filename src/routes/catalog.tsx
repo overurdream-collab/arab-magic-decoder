@@ -42,17 +42,18 @@ function Catalog() {
   const set = (k: string, v?: string) =>
     nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
   const { data: cats = [] } = useQuery({ queryKey: ["cats"], queryFn: fetchCategories });
+  const invalidPrices =
+    s.minPrice !== undefined && s.maxPrice !== undefined && s.minPrice > s.maxPrice;
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["catalog-page", s],
     queryFn: () => searchCatalogPage(s),
+    enabled: !invalidPrices,
   });
   const rows = data?.items ?? [];
   const cities = data?.cities ?? [];
-  const invalidPrices =
-    s.minPrice !== undefined && s.maxPrice !== undefined && s.minPrice > s.maxPrice;
   const logged = useRef("");
   useEffect(() => {
-    if (s.page && s.page > 1) return;
+    if (invalidPrices || !data || (s.page && s.page > 1)) return;
     if (isLoading || isError || (data?.total ?? 0) !== 0 || !s.q?.trim()) return;
     const key = JSON.stringify([
       s.q,
@@ -69,6 +70,8 @@ function Catalog() {
     logged.current = key;
     void supabase.rpc("record_zero_result_search", { _term: s.q.trim() });
   }, [
+    invalidPrices,
+    data,
     isLoading,
     isError,
     s.page,
@@ -89,13 +92,27 @@ function Catalog() {
   return (
     <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 md:grid-cols-[240px_1fr]">
       <aside className="space-y-5">
-        <input
+        <form
           key={s.q ?? ""}
-          defaultValue={s.q}
-          onKeyDown={(e) => e.key === "Enter" && set("q", e.currentTarget.value)}
-          placeholder="ابحث بالاسم أو OEM"
-          className="h-10 w-full rounded-lg border bg-card px-3"
-        />
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const term = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+            void set("q", term);
+          }}
+        >
+          <input
+            name="q"
+            defaultValue={s.q}
+            maxLength={200}
+            aria-label="ابحث بالاسم أو OEM"
+            placeholder="ابحث بالاسم أو OEM"
+            className="h-10 w-full rounded-lg border bg-card px-3"
+          />
+          <button type="submit" className="w-full rounded-lg border px-3 py-2">
+            بحث
+          </button>
+        </form>
         <form
           key={JSON.stringify([s.minPrice, s.maxPrice])}
           className="space-y-2"
