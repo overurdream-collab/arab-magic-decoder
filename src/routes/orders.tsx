@@ -99,7 +99,11 @@ function RequestList({ userId }: { userId: string }) {
         <p role="alert" className="text-destructive">
           تعذر تحميل الطلبات. تحقق من اتصال الخدمة.
         </p>
-        <button type="button" className="rounded-lg border px-3 py-2" onClick={() => void refetch()}>
+        <button
+          type="button"
+          className="rounded-lg border px-3 py-2"
+          onClick={() => void refetch()}
+        >
           إعادة المحاولة
         </button>
       </div>
